@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = ["crates/drawer-core", "crates/drawer-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/SherinBloemendaal/wii-disc-drawer"
+authors = ["Sherin Bloemendaal"]
+
+[workspace.dependencies]
+# The wiidev fork of nod keeps blocks that hold real file data when writing WBFS and CISO.
+# Upstream nod 2.0.0-alpha.12 can drop such a block when its contents happen to be all zeroes
+# or match the junk pattern, and a USB loader then reads zeroes in its place.
+# Move back to upstream once that fix is released there.
+nod = { git = "https://github.com/wiidev/nod", rev = "9a7a6b2ef0a1036ff687f8e8ce0d0238064d4aaf" }
+thiserror = "2"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+indicatif = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+quick-xml = "0.38"
+libc = "0.2"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

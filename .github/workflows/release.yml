@@ -1,0 +1,257 @@
+name: Release
+
+# A tag v1.2.3 tests Wii Disc Drawer, builds the `drawer` command for Apple Silicon and Intel in one binary,
+# and publishes a GitHub release with drawer-macos.tar.gz and SHA256SUMS.
+#
+# With the Developer ID secrets the binary is signed by Vitrion B.V. with the hardened runtime and notarized by
+# Apple, so macOS runs it without a warning: APPLE_CERTIFICATE (the .p12 in base64), APPLE_CERTIFICATE_PASSWORD,
+# APPLE_TEAM_ID, and the team's App Store Connect API key that notarizes: APPLE_API_KEY (its key ID),
+# APPLE_API_ISSUER (the issuer ID) and APPLE_API_KEY_P8 (the contents of its .p8 file). Without any of them the
+# release is ad-hoc signed; with only some of them it fails, so a release is never signed halfway.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: macos-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # The whole history and its tags, for the notes of a release without a notes file.
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${REF_NAME#v}"
+          if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "The tag ${REF_NAME} is not v<major>.<minor>.<patch>[-<pre>]." >&2
+            exit 1
+          fi
+          # The version in Cargo.toml must be the tag's, or `drawer --version` would lie.
+          cargo_version="$(sed -nE 's/^version = "([^"]+)"/\1/p' Cargo.toml | head -n 1)"
+          [ "${cargo_version}" = "${version}" ] || { echo "Cargo.toml says ${cargo_version}, the tag says ${version}." >&2; exit 1; }
+          prerelease=false
+          [[ "${version}" == *-* ]] && prerelease=true
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "prerelease=${prerelease}" >> "${GITHUB_OUTPUT}"
+
+      # The certificate goes into a keychain of this job alone, which the last step removes again.
+      - name: Prepare signing
+        id: signing
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_TEAM_ID APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_P8; do
+            [ -n "${!name}" ] || missing+=("${name}")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            if [ "${#missing[@]}" -lt 6 ]; then
+              echo "A release is signed with the Developer ID or not at all. Missing: ${missing[*]}." >&2
+              exit 1
+            fi
+            echo "No Developer ID secrets: this release is ad-hoc signed and not notarized."
+            echo "identity=-" >> "${GITHUB_OUTPUT}"
+            echo "notarize=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          keychain="${RUNNER_TEMP}/signing.keychain-db"
+          keychain_password="$(openssl rand -hex 24)"
+          certificate="${RUNNER_TEMP}/certificate.p12"
+          security create-keychain -p "${keychain_password}" "${keychain}"
+          security set-keychain-settings -lut 21600 "${keychain}"
+          security unlock-keychain -p "${keychain_password}" "${keychain}"
+          printf '%s' "${APPLE_CERTIFICATE}" | base64 --decode > "${certificate}"
+          security import "${certificate}" -f pkcs12 -k "${keychain}" -P "${APPLE_CERTIFICATE_PASSWORD}" -T /usr/bin/codesign
+          rm -f "${certificate}"
+          # Apple's intermediate that issued the certificate: without it a runner finds no valid identity. Pinned,
+          # so nothing else can be put into the chain.
+          intermediate="${RUNNER_TEMP}/DeveloperIDG2CA.cer"
+          curl --fail --silent --show-error --location --retry 3 https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "${intermediate}"
+          echo "f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a  ${intermediate}" | shasum -a 256 --check --quiet
+          if ! security import "${intermediate}" -k "${keychain}" 2>/dev/null; then
+            security find-certificate -c "Developer ID Certification Authority" "${keychain}" > /dev/null
+          fi
+          rm -f "${intermediate}"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "${keychain_password}" "${keychain}" > /dev/null
+          existing=()
+          while IFS= read -r line; do
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line#\"}"; line="${line%\"}"
+            if [ -n "${line}" ]; then existing+=("${line}"); fi
+          done < <(security list-keychains -d user)
+          security list-keychains -d user -s "${keychain}" ${existing[@]+"${existing[@]}"}
+
+          identity="$(security find-identity -v -p codesigning "${keychain}" | sed -nE 's/.*"(Developer ID Application: [^"]+)".*/\1/p' | head -n 1)"
+          if [ -z "${identity}" ]; then
+            echo "APPLE_CERTIFICATE holds no valid Developer ID Application identity:" >&2
+            security find-identity -p codesigning "${keychain}" >&2
+            exit 1
+          fi
+          case "${identity}" in
+            *"(${APPLE_TEAM_ID})") ;;
+            *) echo "The certificate is not of team APPLE_TEAM_ID." >&2; exit 1 ;;
+          esac
+
+          # The key Apple notarizes with; the last step removes it. Tried now, so a wrong key fails before the build.
+          ( umask 077; printf '%s\n' "${APPLE_API_KEY_P8}" > "${RUNNER_TEMP}/notarization-key.p8" )
+          xcrun notarytool history --key "${RUNNER_TEMP}/notarization-key.p8" --key-id "${APPLE_API_KEY}" --issuer "${APPLE_API_ISSUER}" > /dev/null \
+            || { echo "Apple does not accept the notarization key (APPLE_API_KEY, APPLE_API_ISSUER, APPLE_API_KEY_P8)." >&2; exit 1; }
+          echo "identity=${identity}" >> "${GITHUB_OUTPUT}"
+          echo "notarize=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+          rustc --version
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build (Apple Silicon and Intel)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked --bin drawer --target "${target}"
+          done
+          mkdir -p build
+          lipo -create -output build/drawer \
+            target/aarch64-apple-darwin/release/drawer \
+            target/x86_64-apple-darwin/release/drawer
+          archs="$(lipo -archs build/drawer)"
+          echo "drawer: ${archs}"
+          for arch in arm64 x86_64; do
+            case " ${archs} " in
+              *" ${arch} "*) ;;
+              *) echo "build/drawer has no ${arch} slice" >&2; exit 1 ;;
+            esac
+          done
+          built="$(build/drawer --version)"
+          [ "${built}" = "drawer ${VERSION}" ] || { echo "build/drawer says ${built}, not drawer ${VERSION}" >&2; exit 1; }
+
+      - name: Sign
+        env:
+          IDENTITY: ${{ steps.signing.outputs.identity }}
+        run: |
+          set -euo pipefail
+          if [ "${IDENTITY}" = "-" ]; then
+            codesign --force --sign - build/drawer
+          else
+            codesign --force --timestamp --options runtime --identifier dev.sherin.wii-disc-drawer.drawer --sign "${IDENTITY}" build/drawer
+          fi
+          codesign --verify --strict --verbose=2 build/drawer
+
+      # A bare binary cannot hold a stapled ticket: Apple submits it in a zip, and macOS looks the ticket up
+      # online the first time it runs.
+      - name: Notarize
+        if: steps.signing.outputs.notarize == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          key=(--key "${RUNNER_TEMP}/notarization-key.p8" --key-id "${APPLE_API_KEY}" --issuer "${APPLE_API_ISSUER}")
+          details="$(codesign --display --verbose=2 build/drawer 2>&1)"
+          grep -q "^TeamIdentifier=${APPLE_TEAM_ID}$" <<< "${details}" || { echo "build/drawer is not signed by the team" >&2; exit 1; }
+          grep -q "flags=.*runtime" <<< "${details}" || { echo "build/drawer has no hardened runtime" >&2; exit 1; }
+          ditto -c -k --keepParent build/drawer build/notarize.zip
+          xcrun notarytool submit build/notarize.zip "${key[@]}" --wait --output-format json > build/notarization.json
+          cat build/notarization.json
+          status="$(plutil -extract status raw build/notarization.json)"
+          if [ "${status}" != "Accepted" ]; then
+            submission="$(plutil -extract id raw build/notarization.json)"
+            xcrun notarytool log "${submission}" "${key[@]}" >&2 || true
+            echo "Apple did not accept drawer (${status})." >&2
+            exit 1
+          fi
+          rm -f build/notarize.zip build/notarization.json
+
+      - name: Release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -f "release-notes/${TAG}.md" ]; then
+            cp "release-notes/${TAG}.md" build/notes.md
+          else
+            echo "release-notes/${TAG}.md is missing: the notes list the commits instead." >&2
+            previous="$(git describe --tags --abbrev=0 --match 'v*' "${TAG}^" 2>/dev/null || true)"
+            commits="$(git log --no-merges --format='- %s' "${previous:+${previous}..}${TAG}" | grep -v '^- chore(release)' || true)"
+            [ -n "${commits}" ] || commits="- Small improvements."
+            printf '## New\n\n%s\n' "${commits}" > build/notes.md
+          fi
+          cat build/notes.md
+
+      - name: Package and write SHA256SUMS
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          tar -C build -czf dist/drawer-macos.tar.gz drawer
+          cd dist
+          shasum -a 256 drawer-macos.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      # A draft first, published only once every file is on it.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          expected=(drawer-macos.tar.gz SHA256SUMS)
+          files=()
+          for name in "${expected[@]}"; do files+=("dist/${name}"); done
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            [ "$(gh release view "${TAG}" --json isDraft --jq .isDraft)" = "true" ] || { echo "${TAG} is already published." >&2; exit 1; }
+            gh release upload "${TAG}" "${files[@]}" --clobber
+          else
+            flags=(--draft --verify-tag --title "${TAG}" --notes-file build/notes.md)
+            [ "${PRERELEASE}" = "true" ] && flags+=(--prerelease)
+            gh release create "${TAG}" "${files[@]}" "${flags[@]}"
+          fi
+          uploaded="$(gh release view "${TAG}" --json assets --jq '.assets[].name')"
+          for name in "${expected[@]}"; do
+            grep -qxF "${name}" <<<"${uploaded}" || { echo "missing on the release: ${name}" >&2; exit 1; }
+          done
+          if [ "${PRERELEASE}" = "true" ]; then
+            gh release edit "${TAG}" --draft=false --prerelease --latest=false
+          else
+            gh release edit "${TAG}" --draft=false --latest
+          fi
+
+      - name: Remove the signing keychain and the notarization key
+        if: always()
+        run: |
+          keychain="${RUNNER_TEMP}/signing.keychain-db"
+          if [ -f "${keychain}" ]; then security delete-keychain "${keychain}"; fi
+          rm -f "${RUNNER_TEMP}/notarization-key.p8"
