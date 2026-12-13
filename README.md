@@ -57,6 +57,25 @@ drawer verify game.wbfs --dat "Nintendo - Wii.dat"
 
 `info`, `verify` and `list` print JSON with `--json`. `drawer <command> --help` lists every option.
 
+### WBFS partitions
+
+Old USB loaders and Wii Backup Manager can format a whole drive as WBFS instead of FAT32. `drawer partition` reads and writes such a partition, on a device or in a disk image file:
+
+```bash
+diskutil list                                               # find the drive, such as disk4
+sudo drawer partition list /dev/rdisk4                      # the games and the free space
+sudo drawer partition extract /dev/rdisk4 RMGP01 game.rvz   # copy a game off, in any format
+sudo drawer partition verify /dev/rdisk4 RMGP01             # check a game where it is
+sudo drawer partition check /dev/rdisk4                     # look for problems in the tables
+sudo drawer partition repair /dev/rdisk4 --dry-run          # what a repair of the free table changes
+sudo drawer partition add /dev/rdisk4 game.rvz --confirm-device disk4
+sudo drawer partition remove /dev/rdisk4 RMGP01 --confirm-device disk4
+sudo drawer partition format /dev/rdisk4 --confirm-device disk4   # erases the drive
+drawer partition format wbfs.img --size 64G                 # or a new image file
+```
+
+A device needs `sudo`, because macOS only gives root raw access. Commands that write need `--confirm-device` with the exact name of the device, and refuse a drive with a mounted volume (eject it first with `diskutil unmountDisk disk4`), an internal disk and the startup disk. `format` uses 512-byte sectors like the common tools; `--sector-size` picks 1024, 2048 or 4096. A partition does not store the junk data of a Wii disc, so a game copied off it reads zeroes there and rarely matches Redump; the game data itself is complete.
+
 ## 🔒 How it keeps your games safe
 
 | What                                                  | What Wii Disc Drawer does                                 | Why                                                                                                               |
@@ -67,7 +86,8 @@ drawer verify game.wbfs --dat "Nintendo - Wii.dat"
 | A file or game that already exists                    | Refuses                                                   | Your copies are often the only ones.                                                                              |
 | A failure, a full drive, or Ctrl-C                    | Removes what it wrote                                     | Work happens in a hidden folder; loaders only see games that passed their check.                                  |
 | A game from another region than your Wii              | Refuses, unless you pass `--allow-other-region`           | It does not start on your Wii without a region patch.                                                             |
-| A WBFS partition (the old format of a whole drive)    | Not supported in this release                             | Reading it, and moving it to FAT32 with a backup first, comes in the next part.                                   |
+| Writing to a WBFS partition on a device               | Needs `--confirm-device` with its exact name; refuses a mounted volume, an internal disk and the startup disk | A wrong device name would erase someone's data.                                       |
+| Adding to or removing from a WBFS partition           | Writes game data first, checks it, then the tables; refuses while the tables disagree | A crash leaves at worst lost space, never a game whose blocks are marked free.                        |
 
 ## 💿 Formats
 
