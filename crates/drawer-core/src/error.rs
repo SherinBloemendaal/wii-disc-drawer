@@ -1,6 +1,6 @@
 use std::{io, path::PathBuf};
 
-use crate::{region::Region, wbfs::WbfsError};
+use crate::{partition::PartitionError, region::Region, wbfs::WbfsError};
 
 /// Result with this crate's [`Error`].
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -71,6 +71,9 @@ pub enum Error {
     /// The check after writing found a difference. Nothing was kept.
     #[error("the written image did not pass its check, nothing was kept: {0}")]
     VerifyFailed(String),
+    /// A WBFS partition cannot be read or written.
+    #[error(transparent)]
+    Partition(#[from] PartitionError),
     /// The user stopped the task. Nothing was kept.
     #[error("stopped, nothing was kept")]
     Cancelled,

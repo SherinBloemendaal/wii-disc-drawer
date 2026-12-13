@@ -7,10 +7,12 @@
 #![warn(missing_docs)]
 
 pub mod convert;
+pub mod device;
 pub mod drive;
 mod error;
 pub mod image;
 pub mod layout;
+pub mod partition;
 pub mod redump;
 pub mod region;
 pub mod split;

@@ -1,6 +1,7 @@
 //! `drawer`: the command line tool of Wii Disc Drawer.
 
 mod config;
+mod partition;
 
 use std::{
     path::{Path, PathBuf},
@@ -105,6 +106,11 @@ enum Command {
         /// Leave out the update partition.
         #[arg(long)]
         remove_update_partition: bool,
+    },
+    #[command(about = partition::ABOUT, long_about = partition::LONG_ABOUT)]
+    Partition {
+        #[command(subcommand)]
+        action: partition::Action,
     },
     /// Show or change settings.
     Config {
@@ -286,6 +292,7 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
             }
             Ok(if failed == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE })
         }
+        Command::Partition { action } => partition::run(action, stop),
         Command::Config { action } => {
             let mut cfg = config::load()?;
             if let Some(ConfigAction::Console { region }) = action {
