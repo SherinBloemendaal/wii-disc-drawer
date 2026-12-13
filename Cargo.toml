@@ -31,3 +31,6 @@ tempfile = "3"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+[patch."https://github.com/wiidev/nod"]
+nod = { path = "../nod/nod" }
