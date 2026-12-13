@@ -20,7 +20,7 @@ Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Re
 <br>
 
 > [!NOTE]
-> This is the command line tool, the first part of Wii Disc Drawer. The Mac app with covers, cheats and homebrew follows. Wii Disc Drawer is for copies of discs you own; it does not download games.
+> This is the command line tool, the first part of Wii Disc Drawer. The Mac app with covers follows. Wii Disc Drawer is for copies of discs you own; it does not download games.
 
 ## ✨ Highlights
 
@@ -32,6 +32,9 @@ Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Re
 - **Your Wii's region.** Set your console's region once, and a game from another region is refused unless you say otherwise.
 - **Nothing left out.** By default the whole disc is kept, update partition included, so the original disc can be restored bit for bit.
 - **Verify against Redump.** Hash trees of every Wii partition, digests stored in RVZ and WIA, and a Redump DAT if you have one.
+- **Homebrew from the Open Shop Channel.** Search, install, update and remove apps in `apps/`, each download checked against its size and MD5 and moved into place only once it unpacked safely.
+- **Wiiload.** Send a `.dol`, `.elf` or zipped app straight to the Homebrew Channel over your network.
+- **Cheats for USB Loader GX.** Download a game's codes into `txtcodes/ID6.txt` and write the codes you pick to `codes/ID6.gct`.
 
 ## 📦 Install
 
@@ -53,9 +56,20 @@ drawer list --drive /Volumes/WII               # the games on the drive
 drawer convert game.wbfs game.rvz              # the format follows from the extension
 drawer convert game.rvz game.wbfs --split      # 4 GiB parts for FAT32
 drawer verify game.wbfs --dat "Nintendo - Wii.dat"
+drawer homebrew search emulator                # apps in the Open Shop Channel
+drawer homebrew install wiimc --drive /Volumes/WII
+drawer homebrew list --drive /Volumes/WII      # installed apps, and which have an update
+drawer homebrew update --drive /Volumes/WII    # update every app that has an update
+drawer homebrew remove wiimc --drive /Volumes/WII
+drawer wiiload boot.dol --host 192.168.1.20    # send an app to the Homebrew Channel
+drawer cheats RMCP01 --drive /Volumes/WII --list
+drawer cheats RMCP01 --drive /Volumes/WII --gct 1,4,7
+drawer cheats --drive /Volumes/WII             # cheats for every game on the drive
 ```
 
-`info`, `verify` and `list` print JSON with `--json`. `drawer <command> --help` lists every option.
+`info`, `verify`, `list`, `homebrew list` and `homebrew search` print JSON with `--json`. `drawer <command> --help` lists every option.
+
+Homebrew and cheats go where the Homebrew Channel and USB Loader GX look: `apps/`, `txtcodes/` and `codes/` at the root of the device they start from. When your loader starts from the SD card, point `--drive` at the SD card. An existing cheat file is kept, with any edits you made, unless you pass `--refresh`. A homebrew update replaces the app's folder in `apps/` and leaves files outside it, such as the app's settings, as they are.
 
 ## 🔒 How it keeps your games safe
 
@@ -147,6 +161,12 @@ With these six repository secrets the Release workflow signs `drawer` with the D
 | `APPLE_API_KEY`              | The key ID of the App Store Connect API key that notarizes.                        |
 | `APPLE_API_ISSUER`           | The issuer ID of that key.                                                         |
 | `APPLE_API_KEY_P8`           | The contents of that key's `.p8` file.                                             |
+
+## 🙏 Credits
+
+- Homebrew comes from the [Open Shop Channel](https://oscwii.org), through the API of its Repository Manager, and is made by the authors of each app. Wii Disc Drawer is an Open Shop Channel client.
+- Cheat codes come from [GameHacking.org](https://gamehacking.org), through the codes.rc24.xyz mirror that USB Loader GX, WiiFlow Lite and Dolphin use too. GameTDB does not host cheat files.
+- Every request names Wii Disc Drawer and this repository in its User-Agent, carries no personal data, and cheat downloads wait a second between games.
 
 ## ⚖️ Trademarks
 
