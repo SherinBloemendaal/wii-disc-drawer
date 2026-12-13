@@ -107,6 +107,12 @@ pub enum Error {
         /// Why not.
         reason: String,
     },
+    /// A download from GameTDB failed.
+    #[error("download failed: {0}")]
+    Network(String),
+    /// The GameTDB titles database could not be read.
+    #[error("GameTDB database: {0}")]
+    Database(String),
     /// The user stopped the task. Nothing was kept.
     #[error("stopped, nothing was kept")]
     Cancelled,

@@ -31,6 +31,8 @@ Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Re
 - **Never overwrites.** An existing file or a game that is already on the drive is refused.
 - **Your Wii's region.** Set your console's region once, and a game from another region is refused unless you say otherwise.
 - **Nothing left out.** By default the whole disc is kept, update partition included, so the original disc can be restored bit for bit.
+- **Full titles and covers.** Titles in your language, and the covers USB Loader GX and WiiFlow show, from [GameTDB](https://www.gametdb.com).
+- **Share your collection.** Export the list of games on a drive as CSV, HTML or JSON.
 - **GameCube for Nintendont.** GameCube games go to `games/Title [ID6]/game.iso`, the second disc next to it as `disc2.iso`, as the Nintendont README describes.
 - **Keep the drive tidy.** Remove games (to the Trash by default), rename their folders, find duplicates, and fix folder and file names loaders do not expect.
 - **Copy between drives.** Copy games from an old drive or a folder, skipping the ones already there, checked like every other write.
@@ -61,6 +63,11 @@ drawer copy /Volumes/OLD --drive /Volumes/WII  # skips games already there; --dr
 drawer convert game.wbfs game.rvz              # the format follows from the extension
 drawer convert game.rvz game.wbfs --split      # 4 GiB parts for FAT32
 drawer verify game.wbfs --dat "Nintendo - Wii.dat"
+drawer config language nl                      # titles and covers in Dutch, English where there is none
+drawer gametdb update                          # download the GameTDB titles database, or refresh it
+drawer covers --drive /Volumes/WII             # covers for USB Loader GX
+drawer covers --drive /Volumes/WII --loader wiiflow --kind 2d --kind full
+drawer list --drive /Volumes/WII --format html > games.html   # or csv, json
 ```
 
 `info`, `verify`, `list` and `tidy` print JSON with `--json`.
@@ -85,6 +92,23 @@ drawer partition format wbfs.img --size 64G                 # or a new image fil
 ```
 
 A device needs `sudo`, because macOS only gives root raw access. Commands that write need `--confirm-device` with the exact name of the device, and refuse a drive with a mounted volume (eject it first with `diskutil unmountDisk disk4`), an internal disk and the startup disk. `format` uses 512-byte sectors like the common tools; `--sector-size` picks 1024, 2048 or 4096. A partition does not store the junk data of a Wii disc, so a game copied off it reads zeroes there and rarely matches Redump; the game data itself is complete.
+
+### 🖼️ Titles and covers from GameTDB
+
+Titles, developers, genres, players, controllers and ratings, and the covers, come from [GameTDB](https://www.gametdb.com), the open database of Wii and GameCube games that USB loaders use. Thanks to everyone who keeps it up to date; add a missing game or cover there.
+
+- `drawer gametdb update` downloads `wiitdb.zip` (about 10 MB) into `~/Library/Caches/Wii Disc Drawer`. Run it again to refresh. `list` and `info` then show the full title in your language; `drawer gametdb show RMGP01` shows everything GameTDB knows about a game.
+- `drawer covers` fetches only the covers that are missing, one request at a time with a pause in between. Covers are tried in the language of the disc, or of your settings for a disc for all of Europe, then in English. Requests name only the tool and its version.
+- With `--to` the covers go to another root, such as the SD card that holds `apps/usbloader_gx`. `--dry-run` shows what would be fetched.
+
+| Kind (`--kind`) | USB Loader GX (`--loader usbloader-gx`, the default) | WiiFlow (`--loader wiiflow`) |
+| --------------- | ---------------------------------------------------- | ---------------------------- |
+| `2d`            | `apps/usbloader_gx/images/2D/ID6.png`                | `wiiflow/covers/ID6.png`     |
+| `3d`            | `apps/usbloader_gx/images/ID6.png`                   |                              |
+| `disc`          | `apps/usbloader_gx/images/disc/ID6.png`              |                              |
+| `full`          | `apps/usbloader_gx/images/full/ID6.png`              | `wiiflow/boxcovers/ID6.png`  |
+
+These are the folders both loaders use when their settings are left as they are. `--loader both` fills both.
 
 ## 🔒 How it keeps your games safe
 
@@ -142,6 +166,7 @@ DRAWER_TEST_WII_IMAGE=/path/to/game.wbfs cargo test -p drawer-core --test wii --
 | Path                    | What it holds                                                                           |
 | ----------------------- | --------------------------------------------------------------------------------------- |
 | `crates/drawer-core`    | Reading, converting and checking images, the drive layout, the region check, Redump.    |
+| `crates/drawer-core/src/gametdb` | The GameTDB titles database and covers.                                       |
 | `crates/drawer-cli`     | The `drawer` command.                                                                   |
 | `art/`                  | The app icon, as SVG.                                                                   |
 | `Resources/`            | `AppIcon.icns`, for the Mac app.                                                        |
