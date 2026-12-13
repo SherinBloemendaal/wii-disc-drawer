@@ -17,6 +17,7 @@ use drawer_core::{
     drive::{self, AddOptions},
     image::{self, GameInfo, Platform},
     layout::FAT32_PART_SIZE,
+    manage::{self, CopyOptions, CopyStatus, Fix, RemoveMode},
     redump::RedumpDb,
     region::{self, Region},
     verify::{self, Digests, VerifyOptions},
@@ -79,7 +80,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// List the Wii games on a USB drive.
+    /// List the Wii and GameCube games on a USB drive.
     List {
         /// Root of the drive, such as /Volumes/WII.
         #[arg(long)]
@@ -87,8 +88,12 @@ enum Command {
         /// Print JSON.
         #[arg(long)]
         json: bool,
+        /// Show only discs that are on the drive more than once, in one format or in two.
+        #[arg(long)]
+        duplicates: bool,
     },
-    /// Add Wii games to a USB drive as wbfs/Title [ID6]/ID6.wbfs, split for FAT32.
+    /// Add Wii and GameCube games to a USB drive: Wii games as wbfs/Title [ID6]/ID6.wbfs, split
+    /// for FAT32, GameCube games as games/Title [ID6]/game.iso for Nintendont.
     Add {
         /// Images to add.
         #[arg(required = true)]
@@ -105,6 +110,60 @@ enum Command {
         /// Leave out the update partition.
         #[arg(long)]
         remove_update_partition: bool,
+    },
+    /// Remove games from a USB drive. They go to the Trash of the drive unless --permanent.
+    Remove {
+        /// Game ID (RMGP01), title or part of it, or the path of a game file or folder.
+        #[arg(required = true)]
+        games: Vec<String>,
+        /// Root of the drive, such as /Volumes/WII.
+        #[arg(long)]
+        drive: PathBuf,
+        /// Do not ask before removing.
+        #[arg(short, long)]
+        yes: bool,
+        /// Delete for good instead of moving to the Trash.
+        #[arg(long)]
+        permanent: bool,
+    },
+    /// Rename a game's folder to Title [ID6], with the disc's own title or the one you give.
+    Rename {
+        /// Game ID (RMGP01), title or part of it, or the path of a game file or folder.
+        game: String,
+        /// Root of the drive, such as /Volumes/WII.
+        #[arg(long)]
+        drive: PathBuf,
+        /// Title for the folder. Defaults to the title stored on the disc.
+        #[arg(long)]
+        title: Option<String>,
+    },
+    /// Find folder and file names that USB Loader GX, WiiFlow and Nintendont do not expect.
+    /// Shows what it would change; --apply changes it.
+    Tidy {
+        /// Root of the drive, such as /Volumes/WII.
+        #[arg(long)]
+        drive: PathBuf,
+        /// Make the changes.
+        #[arg(long)]
+        apply: bool,
+        /// Print JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Copy games from another drive or folder to a USB drive, skipping games already there.
+    Copy {
+        /// Drives or folders to copy from.
+        #[arg(required = true)]
+        sources: Vec<PathBuf>,
+        /// Root of the drive to copy to, such as /Volumes/WII.
+        #[arg(long)]
+        drive: PathBuf,
+        /// When the drive has a game with another size, compare the disc data (slow).
+        #[arg(long)]
+        compare_digests: bool,
+        /// Show what would be copied, without copying.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Show or change settings.
     Config {
@@ -225,20 +284,28 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
             }
             Ok(if report.is_ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE })
         }
-        Command::List { drive, json } => {
-            let games = drive::list(&drive)?;
+        Command::List { drive, json, duplicates: true } => list_duplicates(&drive, json),
+        Command::List { drive, json, duplicates: false } => {
+            let mut games = drive::list(&drive)?;
+            games.extend(manage::list_gamecube(&drive)?);
             if json {
                 println!("{}", serde_json::to_string_pretty(&games)?);
                 return Ok(ExitCode::SUCCESS);
             }
             let console = config::load()?.console;
             if games.is_empty() {
-                println!("No games in {}", drive.join("wbfs").display());
+                println!(
+                    "No games in {} or {}",
+                    drive.join(manage::WII_DIR).display(),
+                    drive.join(manage::GAMECUBE_DIR).display()
+                );
             }
             for g in &games {
                 match &g.info {
                     Ok(i) => {
+                        // Nintendont plays GameCube games of every region.
                         let warn = match console {
+                            _ if i.platform == Platform::GameCube => "  (GameCube)",
                             Some(c) if !region::plays_on(c, i.region) => "  (other region)",
                             _ => "",
                         };
@@ -286,6 +353,23 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
             }
             Ok(if failed == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE })
         }
+        Command::Remove { games, drive, yes, permanent } => remove(&games, &drive, yes, permanent),
+        Command::Rename { game, drive, title } => {
+            ensure_dir(&drive)?;
+            let Some(fix) = manage::plan_rename(&drive, &game, title.as_deref())? else {
+                println!("Already named so, nothing changed.");
+                return Ok(ExitCode::SUCCESS);
+            };
+            print_fix(&fix, &drive);
+            let applied = manage::apply(&fix)?;
+            print_left_behind(&applied.left_behind);
+            println!("Renamed.");
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Tidy { drive, apply, json } => tidy(&drive, apply, json),
+        Command::Copy { sources, drive, compare_digests, dry_run } => {
+            copy(&sources, &drive, CopyOptions { compare_digests }, dry_run, stop)
+        }
         Command::Config { action } => {
             let mut cfg = config::load()?;
             if let Some(ConfigAction::Console { region }) = action {
@@ -306,6 +390,9 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
 }
 
 fn add_one(src: &Path, drive: &Path, options: &AddOptions, stop: &AtomicBool) -> Result<()> {
+    if image::inspect(src)?.platform == Platform::GameCube {
+        return add_gamecube_one(src, drive, stop);
+    }
     let info = drive::check_add(src, drive, options)?;
     println!(
         "{} [{}] {}, {} free on the drive",
@@ -325,6 +412,218 @@ fn add_one(src: &Path, drive: &Path, options: &AddOptions, stop: &AtomicBool) ->
         if added.files.len() == 1 { "" } else { "s" }
     );
     Ok(())
+}
+
+fn add_gamecube_one(src: &Path, drive: &Path, stop: &AtomicBool) -> Result<()> {
+    let (info, _) = manage::check_add_gamecube(src, drive)?;
+    println!(
+        "{} [{}] GameCube, disc {}, {} free on the drive",
+        info.title,
+        info.id,
+        info.disc_number,
+        size(drive::free_space(drive)?)
+    );
+    let bar = bar("Adding and checking");
+    let added = manage::add_gamecube(src, drive, &mut progress(&bar, stop))?;
+    bar.finish_and_clear();
+    println!("  added as {} ({})", added.file.display(), size(added.bytes_written));
+    Ok(())
+}
+
+fn ensure_dir(drive: &Path) -> Result<()> {
+    if !drive.is_dir() {
+        bail!("{} is not a folder", drive.display());
+    }
+    Ok(())
+}
+
+/// A path relative to the drive, for shorter output.
+fn short<'a>(path: &'a Path, drive: &Path) -> std::path::Display<'a> {
+    path.strip_prefix(drive).unwrap_or(path).display()
+}
+
+fn list_duplicates(drive: &Path, json: bool) -> Result<ExitCode> {
+    ensure_dir(drive)?;
+    let dups = manage::duplicates(drive)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&dups)?);
+        return Ok(ExitCode::SUCCESS);
+    }
+    if dups.is_empty() {
+        println!("No game is on the drive more than once.");
+    }
+    for d in &dups {
+        let title = d.copies.iter().find_map(|c| c.title.as_deref()).unwrap_or("?");
+        let disc =
+            if d.disc_number > 1 { format!(" disc {}", d.disc_number) } else { String::new() };
+        println!("{} [{}]{disc}: {} copies", title, d.id, d.copies.len());
+        for c in &d.copies {
+            println!("  {:<9} {:>9}  {}", c.format, size(c.size), short(&c.path, drive));
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn remove(games: &[String], drive: &Path, yes: bool, permanent: bool) -> Result<ExitCode> {
+    ensure_dir(drive)?;
+    let mut chosen: Vec<manage::Entry> = Vec::new();
+    for query in games {
+        for e in manage::find_games(drive, query)? {
+            if !chosen.iter().any(|c| c.path == e.path) {
+                chosen.push(e);
+            }
+        }
+    }
+    let targets = manage::removal_targets(&chosen)?;
+    for e in &chosen {
+        println!("{}  {}", e.label(), size(e.size));
+    }
+    println!("{}:", if permanent { "Deletes for good" } else { "Moves to the Trash" });
+    for t in &targets {
+        println!("  {}", t.display());
+    }
+    if !yes && !confirm("Go ahead?")? {
+        println!("Nothing removed.");
+        return Ok(ExitCode::SUCCESS);
+    }
+    let mode = if permanent { RemoveMode::Permanent } else { RemoveMode::Trash };
+    let removed = manage::remove(&chosen, mode)?;
+    for r in &removed {
+        match &r.trashed_to {
+            Some(to) => println!("moved {} to {}", short(&r.path, drive), to.display()),
+            None => println!("deleted {}", short(&r.path, drive)),
+        }
+    }
+    if !permanent {
+        println!("The space is free once you empty the Trash.");
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Asks a yes or no question on the terminal. Refuses when there is no terminal to ask in.
+fn confirm(question: &str) -> Result<bool> {
+    use std::io::{BufRead, Write};
+    // SAFETY: isatty only inspects the file descriptor.
+    if unsafe { libc::isatty(libc::STDIN_FILENO) } == 0 {
+        bail!("no terminal to ask in: pass --yes to go ahead without asking");
+    }
+    print!("{question} [y/N] ");
+    std::io::stdout().flush()?;
+    let mut answer = String::new();
+    std::io::stdin().lock().read_line(&mut answer)?;
+    Ok(matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
+}
+
+fn print_fix(fix: &Fix, drive: &Path) {
+    let platform = match fix.platform {
+        Platform::Wii => "Wii",
+        Platform::GameCube => "GameCube",
+    };
+    println!("{} [{}] ({platform}): {}", fix.title, fix.id, fix.problems.join("; "));
+    if let Some(m) = &fix.folder_move {
+        println!("  {}/  ->  {}/", short(&m.from, drive), short(&m.to, drive));
+    }
+    for m in &fix.moves {
+        println!("  {}  ->  {}", short(&m.from, drive), short(&m.to, drive));
+    }
+}
+
+fn print_left_behind(left: &[PathBuf]) {
+    for folder in left {
+        println!("  kept {}: other files are still in it", folder.display());
+    }
+}
+
+fn tidy(drive: &Path, apply: bool, json: bool) -> Result<ExitCode> {
+    ensure_dir(drive)?;
+    let plan = manage::plan_tidy(drive)?;
+    if json && !apply {
+        println!("{}", serde_json::to_string_pretty(&plan)?);
+        return Ok(ExitCode::SUCCESS);
+    }
+    for s in &plan.skipped {
+        println!("left alone: {}: {}", short(&s.path, drive), s.reason);
+    }
+    if plan.fixes.is_empty() {
+        println!("Every game has the names loaders expect.");
+        return Ok(ExitCode::SUCCESS);
+    }
+    let mut failed = 0;
+    for fix in &plan.fixes {
+        print_fix(fix, drive);
+        if apply {
+            match manage::apply(fix) {
+                Ok(applied) => print_left_behind(&applied.left_behind),
+                Err(e) => {
+                    failed += 1;
+                    eprintln!("  not changed: {e}");
+                }
+            }
+        }
+    }
+    if !apply {
+        println!("Nothing changed. Run again with --apply to make these changes.");
+    }
+    if json {
+        println!("{}", serde_json::to_string_pretty(&plan)?);
+    }
+    Ok(if failed == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE })
+}
+
+fn copy(
+    sources: &[PathBuf],
+    drive: &Path,
+    options: CopyOptions,
+    dry_run: bool,
+    stop: &AtomicBool,
+) -> Result<ExitCode> {
+    ensure_dir(drive)?;
+    let items = if options.compare_digests {
+        let bar = bar("Comparing");
+        let items = manage::plan_copy(sources, drive, &options, &mut progress(&bar, stop));
+        bar.finish_and_clear();
+        items?
+    } else {
+        manage::plan_copy(sources, drive, &options, &mut |_, _| !stop.load(Ordering::SeqCst))?
+    };
+    if items.is_empty() {
+        println!("No games found to copy.");
+    }
+    let mut failed = 0;
+    for item in &items {
+        let label = item.source.label();
+        match &item.status {
+            CopyStatus::AlreadyThere { existing } => {
+                println!("{label}: already on the drive ({})", short(existing, drive));
+            }
+            CopyStatus::OtherCopyThere { existing, reason } => {
+                println!("{label}: skipped, {reason} ({})", short(existing, drive));
+            }
+            CopyStatus::Skipped { reason } => {
+                println!("{}: skipped, {reason}", item.source.path.display());
+            }
+            CopyStatus::ToCopy if dry_run => {
+                println!("{label}: would be copied ({})", size(item.source.size));
+            }
+            CopyStatus::ToCopy => {
+                println!("{label}: copying {}", size(item.source.size));
+                let bar = bar("Copying and checking");
+                let result = manage::copy_game(&item.source, drive, &mut progress(&bar, stop));
+                bar.finish_and_clear();
+                match result {
+                    Ok(files) => println!("  copied as {}", files[0].display()),
+                    Err(e) => {
+                        failed += 1;
+                        eprintln!("  {e}");
+                        if matches!(e, Error::Cancelled) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(if failed == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE })
 }
 
 fn info(images: &[PathBuf], json: bool) -> Result<ExitCode> {

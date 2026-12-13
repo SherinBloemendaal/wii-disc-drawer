@@ -17,7 +17,7 @@ use crate::{
 };
 
 /// Hidden folder at the root of the drive for work in progress. Loaders do not look there.
-const WORK_DIR: &str = ".wii-disc-drawer";
+pub(crate) const WORK_DIR: &str = ".wii-disc-drawer";
 
 /// A game found on the drive.
 #[derive(Debug, Clone, Serialize)]

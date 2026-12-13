@@ -71,6 +71,39 @@ pub enum Error {
     /// The check after writing found a difference. Nothing was kept.
     #[error("the written image did not pass its check, nothing was kept: {0}")]
     VerifyFailed(String),
+    /// No game on the drive matches what was asked for.
+    #[error("no game matching \"{0}\" on the drive")]
+    NotOnDrive(String),
+    /// A title matches more than one game.
+    #[error("\"{query}\" matches more than one game: {}", matches.join(", "))]
+    Ambiguous {
+        /// What was asked for.
+        query: String,
+        /// The games it matches, as `Title [ID6]`.
+        matches: Vec<String>,
+    },
+    /// A GameCube game was expected.
+    #[error("{0} is not a GameCube game")]
+    NotGameCube(String),
+    /// Nintendont reads disc 1 and disc 2 of a game, nothing else.
+    #[error("{title} disc {disc}: Nintendont reads disc 1 and disc 2 only")]
+    UnsupportedDisc {
+        /// Game title.
+        title: String,
+        /// Disc number, starting at 1.
+        disc: u8,
+    },
+    /// Copying from a drive to itself.
+    #[error("{0} is both the source and the destination")]
+    SameDrive(PathBuf),
+    /// A game cannot be renamed.
+    #[error("cannot rename {id}: {reason}")]
+    CannotRename {
+        /// Game ID.
+        id: String,
+        /// Why not.
+        reason: String,
+    },
     /// The user stopped the task. Nothing was kept.
     #[error("stopped, nothing was kept")]
     Cancelled,
