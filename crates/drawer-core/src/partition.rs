@@ -502,11 +502,17 @@ impl Partition {
         let disc = self.open_disc(game)?;
         let mut info = image::info_of(&disc, self.disk.path())?;
         info.file_size = game.size;
-        let missing_blocks = Some(self.missing_blocks(&disc, &game.block_map));
+        let stored = self.wbfs_file(&game.block_map);
+        let missing_blocks = Some(wbfs::missing_used_blocks(
+            &stored,
+            &wbfs::required_disc_ranges(disc.partitions()),
+        ));
+        // Like a .wbfs file, the partition leaves unused blocks out: only hash groups it fully
+        // stores can be checked.
         let partitions = if options.skip_hash_trees {
             Vec::new()
         } else {
-            verify::check_hash_trees(&disc, progress)?
+            verify::check_hash_trees(&disc, Some(&stored), progress)?
         };
         let digests = verify::digests(disc, options.md5, progress)?;
         let redump = match (redump, digests.sha1) {
@@ -526,13 +532,18 @@ impl Partition {
 
     /// Disc blocks with game data that the block map does not store.
     fn missing_blocks(&self, disc: &DiscReader, block_map: &[u16]) -> Vec<u64> {
-        let file = WbfsFile {
+        let file = self.wbfs_file(block_map);
+        wbfs::missing_used_blocks(&file, &wbfs::required_disc_ranges(disc.partitions()))
+    }
+
+    /// The block map of a game on the partition, in the form the WBFS file checks use.
+    fn wbfs_file(&self, block_map: &[u16]) -> WbfsFile {
+        WbfsFile {
             sector_size: self.geo.sector_size(),
             block_size: self.geo.block_size(),
             num_sectors: u64::from(self.geo.sectors),
             block_map: block_map.to_vec(),
-        };
-        wbfs::missing_used_blocks(&file, &wbfs::required_disc_ranges(disc.partitions()))
+        }
     }
 
     /// Copies a game off the partition into an image file of any format, checked as
@@ -560,14 +571,24 @@ impl Partition {
         }
         let staging = Staging::new(parent, name)?;
         let staged_first = staging.dir.join(name);
-        let (staged, bytes_written, source) =
-            convert::write_disc(disc, &staged_first, options, &format_options, progress)?;
-        let written = convert::check_written(&staged_first, options, &source, progress)?;
+        let w = convert::write_checked(
+            &|| self.open_disc(game),
+            &staged_first,
+            options,
+            &format_options,
+            progress,
+        )?;
         let targets: Vec<PathBuf> =
-            (0..staged.len()).map(|i| convert::part_path(dest, options.format, i)).collect();
-        let files = convert::move_into_place(&staged, &targets)?;
+            (0..w.files.len()).map(|i| convert::part_path(dest, options.format, i)).collect();
+        let files = convert::move_into_place(&w.files, &targets)?;
         staging.finish()?;
-        Ok(ConvertReport { files, bytes_written, source, written })
+        Ok(ConvertReport {
+            files,
+            bytes_written: w.bytes_written,
+            source: w.source,
+            written: w.written,
+            matched: w.matched,
+        })
     }
 
     /// Adds a Wii game from an image file, after the same checks as adding to a drive: no

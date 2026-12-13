@@ -248,8 +248,15 @@ pub fn compare_content(
     written: &Path,
     progress: &mut Progress<'_>,
 ) -> Result<Vec<RegeneratedGroup>> {
-    let mut a = image::open(source)?;
-    let mut b = image::open(written)?;
+    compare_discs(image::open(source)?, image::open(written)?, progress)
+}
+
+/// [`compare_content`] for discs that are already open, such as a game on a WBFS partition.
+pub fn compare_discs(
+    mut a: DiscReader,
+    mut b: DiscReader,
+    progress: &mut Progress<'_>,
+) -> Result<Vec<RegeneratedGroup>> {
     let shape = |d: &DiscReader| {
         d.partitions()
             .iter()

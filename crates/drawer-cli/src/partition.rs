@@ -23,7 +23,7 @@ use drawer_core::{
     verify::VerifyOptions,
 };
 
-use super::{bar, checked_sha1, config, print_game, progress, region_label, size};
+use super::{bar, config, describe_match, print_game, progress, region_label, size};
 
 pub const ABOUT: &str = "Games on a WBFS partition (a drive formatted as WBFS, as old loaders use)";
 
@@ -304,9 +304,9 @@ fn run_action(action: Action, stop: &AtomicBool) -> Result<ExitCode> {
                 println!("wrote {}", f.display());
             }
             println!(
-                "{} written, check passed (SHA-1 {})",
+                "{} written, check passed: {}",
                 size(report.bytes_written),
-                checked_sha1(&report.written, &report.source)
+                describe_match(&report.matched, &report.written)
             );
             Ok(ExitCode::SUCCESS)
         }

@@ -182,10 +182,43 @@ pub fn convert(
 
     let staging = Staging::new(parent, name)?;
     let staged_first = staging.dir.join(name);
-    let (mut staged, bytes_written, source) =
-        write_disc(disc, &staged_first, options, &format_options, true, progress)?;
-    let (mut written, mut matched) = check_written(src, &staged_first, options, &source, progress)?;
-    let mut bytes_written = bytes_written;
+    let w = write_checked(&|| image::open(src), &staged_first, options, &format_options, progress)?;
+    let targets: Vec<PathBuf> =
+        (0..w.files.len()).map(|i| part_path(dest, options.format, i)).collect();
+    let files = move_into_place(&w.files, &targets)?;
+    staging.finish()?;
+    Ok(ConvertReport {
+        files,
+        bytes_written: w.bytes_written,
+        source: w.source,
+        written: w.written,
+        matched: w.matched,
+    })
+}
+
+/// Opens the source disc again, for each time it has to be read.
+pub(crate) type OpenSource<'a> = &'a dyn Fn() -> Result<DiscReader>;
+
+/// A staged image that passed [`check_written`].
+pub(crate) struct Written {
+    pub files: Vec<PathBuf>,
+    pub bytes_written: u64,
+    pub source: Digests,
+    pub written: Digests,
+    pub matched: Match,
+}
+
+/// Writes the source disc to `first` (and its parts) and checks the result.
+pub(crate) fn write_checked(
+    open_source: OpenSource<'_>,
+    first: &Path,
+    options: &ConvertOptions,
+    format_options: &FormatOptions,
+    progress: &mut Progress<'_>,
+) -> Result<Written> {
+    let (mut files, mut bytes_written, source) =
+        write_disc(open_source()?, first, options, format_options, true, progress)?;
+    let (mut written, mut matched) = check_written(open_source, first, options, &source, progress)?;
 
     // RVZ and WIA store the digests of the data they were given. When the written disc is the
     // same game data but not the same bytes, those digests would never match the image itself,
@@ -193,22 +226,15 @@ pub fn convert(
     if matches!(matched, Match::SameContent { .. })
         && matches!(options.format, OutputFormat::Rvz | OutputFormat::Wia)
     {
-        for f in &staged {
+        for f in &files {
             fs::remove_file(f)?;
         }
-        let disc = image::open(src)?;
-        let (again, bytes, _) =
-            write_disc(disc, &staged_first, options, &format_options, false, progress)?;
-        (staged, bytes_written) = (again, bytes);
+        (files, bytes_written, _) =
+            write_disc(open_source()?, first, options, format_options, false, progress)?;
         (written, matched) =
-            check_written(src, &staged_first, options, &Digests::default(), progress)?;
+            check_written(open_source, first, options, &Digests::default(), progress)?;
     }
-
-    let targets: Vec<PathBuf> =
-        (0..staged.len()).map(|i| part_path(dest, options.format, i)).collect();
-    let files = move_into_place(&staged, &targets)?;
-    staging.finish()?;
-    Ok(ConvertReport { files, bytes_written, source, written, matched })
+    Ok(Written { files, bytes_written, source, written, matched })
 }
 
 /// Writes a disc to `first` (and its parts), returning the files, the bytes written and the
@@ -279,13 +305,13 @@ pub(crate) fn write_disc(
 /// Reads a freshly written image back and checks it.
 ///
 /// With nothing left out, the disc data read back must equal the data read from the source. When
-/// it does not, [`verify::compare_content`] decides: the same game data, with only hashes that
+/// it does not, [`verify::compare_discs`] decides: the same game data, with only hashes that
 /// were already broken in the source computed again, still passes. With the update partition
 /// left out the data differs by design, so instead every remaining partition is checked against
 /// its own hash tree. A WBFS file is also checked the way a USB loader reads it: every block
 /// that holds game data must be stored.
 pub(crate) fn check_written(
-    src: &Path,
+    open_source: OpenSource<'_>,
     first: &Path,
     options: &ConvertOptions,
     source: &Digests,
@@ -316,7 +342,7 @@ pub(crate) fn check_written(
     if source.sha1.is_some() && written.sha1 == source.sha1 && written.crc32 == source.crc32 {
         return Ok((written, Match::Exact));
     }
-    let regenerated = verify::compare_content(src, first, progress)?;
+    let regenerated = verify::compare_discs(open_source()?, image::open(first)?, progress)?;
     if regenerated.is_empty() {
         if source.sha1.is_none() {
             return Ok((written, Match::Exact));

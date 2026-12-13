@@ -183,18 +183,14 @@ pub fn add(
     let work =
         Staging::in_dir(drive.join(WORK_DIR).join(format!("{}-{}", info.id, std::process::id())))?;
     let staged_first = work.dir.join(&first_name);
-    let disc = image::open(src)?;
     let format_options = convert_options_nod(&convert_options)?;
-    let (staged, bytes_written, source) = convert::write_disc(
-        disc,
+    let convert::Written { files: staged, bytes_written, matched, .. } = convert::write_checked(
+        &|| image::open(src),
         &staged_first,
         &convert_options,
         &format_options,
-        true,
         progress,
     )?;
-    let (_, matched) =
-        convert::check_written(src, &staged_first, &convert_options, &source, progress)?;
 
     // Another run may have added the same game meanwhile.
     if let Some(existing) = find(drive, &info.id)? {
