@@ -1,6 +1,7 @@
 //! `drawer`: the command line tool of Wii Disc Drawer.
 
 mod config;
+mod gametdb;
 
 use std::{
     path::{Path, PathBuf},
@@ -21,6 +22,7 @@ use drawer_core::{
     region::{self, Region},
     verify::{self, Digests, VerifyOptions},
 };
+use gametdb::{CoversArgs, GametdbAction, KindArg, ListFormat, LoaderArg};
 use indicatif::{ProgressBar, ProgressStyle};
 
 #[derive(Parser)]
@@ -85,8 +87,12 @@ enum Command {
         #[arg(long)]
         drive: PathBuf,
         /// Print JSON.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "format")]
         json: bool,
+        /// Output: a table, or a list to share as CSV, HTML or JSON, with ID, title, region,
+        /// size, format and path. Redirect it to a file: `> games.html`.
+        #[arg(long, value_enum, default_value_t = ListFormat::Text)]
+        format: ListFormat,
     },
     /// Add Wii games to a USB drive as wbfs/Title [ID6]/ID6.wbfs, split for FAT32.
     Add {
@@ -106,6 +112,31 @@ enum Command {
         #[arg(long)]
         remove_update_partition: bool,
     },
+    /// Download covers from GameTDB for the games on a drive, into the folders of your loader.
+    /// Covers that are already there are kept.
+    Covers {
+        /// Root of the drive with the games, such as /Volumes/WII.
+        #[arg(long)]
+        drive: PathBuf,
+        /// Where the loader keeps its covers, if not on the drive: the root of the SD card that
+        /// holds apps/usbloader_gx or wiiflow.
+        #[arg(long)]
+        to: Option<PathBuf>,
+        /// Loader whose folders to fill.
+        #[arg(long, value_enum, default_value_t = LoaderArg::UsbloaderGx)]
+        loader: LoaderArg,
+        /// Kinds of cover; repeat for more. Default: every kind the loader shows.
+        #[arg(long = "kind", value_enum)]
+        kinds: Vec<KindArg>,
+        /// Only show which covers would be fetched.
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// The GameTDB titles database, for full titles in `list` and `info`.
+    Gametdb {
+        #[command(subcommand)]
+        action: GametdbAction,
+    },
     /// Show or change settings.
     Config {
         #[command(subcommand)]
@@ -119,6 +150,12 @@ enum ConfigAction {
     Console {
         /// The region.
         region: ConsoleArg,
+    },
+    /// Set the language of titles and covers from GameTDB, such as nl, en, de, fr or ja.
+    /// Titles and covers that do not exist in it fall back to English. `none` resets it.
+    Language {
+        /// The language code.
+        code: String,
     },
 }
 
@@ -225,13 +262,31 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
             }
             Ok(if report.is_ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE })
         }
-        Command::List { drive, json } => {
-            let games = drive::list(&drive)?;
+        Command::List { drive, json, format } => {
+            if format != ListFormat::Text {
+                return gametdb::export_list(&drive, format);
+            }
+            let mut games = drive::list(&drive)?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&games)?);
                 return Ok(ExitCode::SUCCESS);
             }
             let console = config::load()?.console;
+            let ids = gametdb::drive_ids(&games);
+            let db = gametdb::titles_for(ids.iter().map(String::as_str))?;
+            let lang = gametdb::language()?;
+            let title_of = |i: &GameInfo| -> String {
+                db.as_ref()
+                    .and_then(|db| db.get(&i.id))
+                    .map_or_else(|| i.title.clone(), |t| t.title(&lang).to_string())
+            };
+            if db.is_some() {
+                // Keep the list sorted by the titles it shows.
+                games.sort_by_cached_key(|g| match &g.info {
+                    Ok(i) => (0, title_of(i).to_lowercase()),
+                    Err(_) => (1, g.path.to_string_lossy().to_lowercase()),
+                });
+            }
             if games.is_empty() {
                 println!("No games in {}", drive.join("wbfs").display());
             }
@@ -242,10 +297,11 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
                             Some(c) if !region::plays_on(c, i.region) => "  (other region)",
                             _ => "",
                         };
+                        let title = title_of(i);
                         println!(
                             "{}  {:<44} {:>7}  {}{warn}",
                             i.id,
-                            i.title,
+                            title,
                             region_label(i.region),
                             size(i.file_size)
                         );
@@ -286,8 +342,16 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
             }
             Ok(if failed == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE })
         }
+        Command::Covers { drive, to, loader, kinds, dry_run } => {
+            gametdb::run_covers(CoversArgs { drive, to, loader, kinds, dry_run }, stop)
+        }
+        Command::Gametdb { action } => gametdb::run_gametdb(action),
         Command::Config { action } => {
             let mut cfg = config::load()?;
+            if let Some(ConfigAction::Language { code }) = &action {
+                cfg.language = config::parse_language(code)?;
+                config::save(&cfg)?;
+            }
             if let Some(ConfigAction::Console { region }) = action {
                 cfg.console = match region {
                     ConsoleArg::Pal => Some(Region::Pal),
@@ -299,6 +363,7 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
                 config::save(&cfg)?;
             }
             println!("console region: {}", cfg.console.map_or("not set", Region::label));
+            println!("title language: {}", cfg.language.as_deref().unwrap_or("not set (English)"));
             println!("settings file:  {}", config::path()?.display());
             Ok(ExitCode::SUCCESS)
         }
@@ -328,16 +393,23 @@ fn add_one(src: &Path, drive: &Path, options: &AddOptions, stop: &AtomicBool) ->
 }
 
 fn info(images: &[PathBuf], json: bool) -> Result<ExitCode> {
-    let console = config::load()?.console;
     let mut infos = Vec::new();
     for path in images {
-        let info = image::inspect(path).with_context(|| path.display().to_string())?;
-        if json {
-            infos.push(info);
-            continue;
-        }
+        infos.push(image::inspect(path).with_context(|| path.display().to_string())?);
+    }
+    if json {
+        println!("{}", serde_json::to_string_pretty(&infos)?);
+        return Ok(ExitCode::SUCCESS);
+    }
+    let console = config::load()?.console;
+    let lang = gametdb::language()?;
+    let db = gametdb::titles_for(infos.iter().map(|i| i.id.as_str()))?;
+    for (path, info) in images.iter().zip(&infos) {
         println!("{}", path.display());
-        print_game(&info);
+        print_game(info);
+        if let Some(t) = db.as_ref().and_then(|db| db.get(&info.id)) {
+            gametdb::print_title_info(t, &lang);
+        }
         if let Some(c) = console
             && !region::plays_on(c, info.region)
         {
@@ -347,9 +419,6 @@ fn info(images: &[PathBuf], json: bool) -> Result<ExitCode> {
                 c
             );
         }
-    }
-    if json {
-        println!("{}", serde_json::to_string_pretty(&infos)?);
     }
     Ok(ExitCode::SUCCESS)
 }
