@@ -31,6 +31,8 @@ Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Re
 - **Never overwrites.** An existing file or a game that is already on the drive is refused.
 - **Your Wii's region.** Set your console's region once, and a game from another region is refused unless you say otherwise.
 - **Nothing left out.** By default the whole disc is kept, update partition included, so the original disc can be restored bit for bit.
+- **Full titles and covers.** Titles in your language, and the covers USB Loader GX and WiiFlow show, from [GameTDB](https://www.gametdb.com).
+- **Share your collection.** Export the list of games on a drive as CSV, HTML or JSON.
 - **Verify against Redump.** Hash trees of every Wii partition, digests stored in RVZ and WIA, and a Redump DAT if you have one.
 
 ## 📦 Install
@@ -53,9 +55,31 @@ drawer list --drive /Volumes/WII               # the games on the drive
 drawer convert game.wbfs game.rvz              # the format follows from the extension
 drawer convert game.rvz game.wbfs --split      # 4 GiB parts for FAT32
 drawer verify game.wbfs --dat "Nintendo - Wii.dat"
+drawer config language nl                      # titles and covers in Dutch, English where there is none
+drawer gametdb update                          # download the GameTDB titles database, or refresh it
+drawer covers --drive /Volumes/WII             # covers for USB Loader GX
+drawer covers --drive /Volumes/WII --loader wiiflow --kind 2d --kind full
+drawer list --drive /Volumes/WII --format html > games.html   # or csv, json
 ```
 
 `info`, `verify` and `list` print JSON with `--json`. `drawer <command> --help` lists every option.
+
+### 🖼️ Titles and covers from GameTDB
+
+Titles, developers, genres, players, controllers and ratings, and the covers, come from [GameTDB](https://www.gametdb.com), the open database of Wii and GameCube games that USB loaders use. Thanks to everyone who keeps it up to date; add a missing game or cover there.
+
+- `drawer gametdb update` downloads `wiitdb.zip` (about 10 MB) into `~/Library/Caches/Wii Disc Drawer`. Run it again to refresh. `list` and `info` then show the full title in your language; `drawer gametdb show RMGP01` shows everything GameTDB knows about a game.
+- `drawer covers` fetches only the covers that are missing, one request at a time with a pause in between. Covers are tried in the language of the disc, or of your settings for a disc for all of Europe, then in English. Requests name only the tool and its version.
+- With `--to` the covers go to another root, such as the SD card that holds `apps/usbloader_gx`. `--dry-run` shows what would be fetched.
+
+| Kind (`--kind`) | USB Loader GX (`--loader usbloader-gx`, the default) | WiiFlow (`--loader wiiflow`) |
+| --------------- | ---------------------------------------------------- | ---------------------------- |
+| `2d`            | `apps/usbloader_gx/images/2D/ID6.png`                | `wiiflow/covers/ID6.png`     |
+| `3d`            | `apps/usbloader_gx/images/ID6.png`                   |                              |
+| `disc`          | `apps/usbloader_gx/images/disc/ID6.png`              |                              |
+| `full`          | `apps/usbloader_gx/images/full/ID6.png`              | `wiiflow/boxcovers/ID6.png`  |
+
+These are the folders both loaders use when their settings are left as they are. `--loader both` fills both.
 
 ## 🔒 How it keeps your games safe
 
@@ -108,6 +132,7 @@ DRAWER_TEST_WII_IMAGE=/path/to/game.wbfs cargo test -p drawer-core --test wii --
 | Path                    | What it holds                                                                           |
 | ----------------------- | --------------------------------------------------------------------------------------- |
 | `crates/drawer-core`    | Reading, converting and checking images, the drive layout, the region check, Redump.    |
+| `crates/drawer-core/src/gametdb` | The GameTDB titles database and covers.                                       |
 | `crates/drawer-cli`     | The `drawer` command.                                                                   |
 | `art/`                  | The app icon, as SVG.                                                                   |
 | `Resources/`            | `AppIcon.icns`, for the Mac app.                                                        |
