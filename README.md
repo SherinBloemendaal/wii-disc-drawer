@@ -31,6 +31,9 @@ Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Re
 - **Never overwrites.** An existing file or a game that is already on the drive is refused.
 - **Your Wii's region.** Set your console's region once, and a game from another region is refused unless you say otherwise.
 - **Nothing left out.** By default the whole disc is kept, update partition included, so the original disc can be restored bit for bit.
+- **GameCube for Nintendont.** GameCube games go to `games/Title [ID6]/game.iso`, the second disc next to it as `disc2.iso`, as the Nintendont README describes.
+- **Keep the drive tidy.** Remove games (to the Trash by default), rename their folders, find duplicates, and fix folder and file names loaders do not expect.
+- **Copy between drives.** Copy games from an old drive or a folder, skipping the ones already there, checked like every other write.
 - **Verify against Redump.** Hash trees of every Wii partition, digests stored in RVZ and WIA, and a Redump DAT if you have one.
 
 ## 📦 Install
@@ -50,12 +53,19 @@ drawer config console pal                      # the region of your Wii: pal, nt
 drawer info game.rvz                           # ID, title, region, format and size
 drawer add game.rvz other.iso --drive /Volumes/WII
 drawer list --drive /Volumes/WII               # the games on the drive
+drawer list --drive /Volumes/WII --duplicates  # discs that are on the drive more than once
+drawer remove RMGP01 --drive /Volumes/WII      # by ID, title or path; to the Trash unless --permanent
+drawer rename RMGP01 --drive /Volumes/WII      # folder to Title [ID6], or pick a title with --title
+drawer tidy --drive /Volumes/WII               # names loaders do not expect; --apply fixes them
+drawer copy /Volumes/OLD --drive /Volumes/WII  # skips games already there; --dry-run shows the plan
 drawer convert game.wbfs game.rvz              # the format follows from the extension
 drawer convert game.rvz game.wbfs --split      # 4 GiB parts for FAT32
 drawer verify game.wbfs --dat "Nintendo - Wii.dat"
 ```
 
-`info`, `verify` and `list` print JSON with `--json`. `drawer <command> --help` lists every option.
+`info`, `verify`, `list` and `tidy` print JSON with `--json`.
+
+`add` takes GameCube discs too. Nintendont plays GameCube games of every region, so they are not checked for region. Nintendont reads disc 1 and disc 2 of a game; `tidy` also moves a GameCube game that sits in `wbfs` to `games`, and a Wii game in `games` to `wbfs`. `copy` copies a WBFS, ISO or CISO file as it is and compares it byte for byte; other formats are converted as `add` does. It does not check region: it copies what the source holds. `drawer <command> --help` lists every option.
 
 ### WBFS partitions
 
@@ -86,6 +96,9 @@ A device needs `sudo`, because macOS only gives root raw access. Commands that w
 | Leaving out the update partition                      | Off unless you ask, and only for WBFS and CISO            | With it the original disc can be restored bit for bit. Without it the result is checked against its hash trees.   |
 | A file or game that already exists                    | Refuses                                                   | Your copies are often the only ones.                                                                              |
 | A failure, a full drive, or Ctrl-C                    | Removes what it wrote                                     | Work happens in a hidden folder; loaders only see games that passed their check.                                  |
+| Removing a game                                       | Moves it to the Trash of the drive, after asking          | Until you empty the Trash, a mistake can be undone. `--permanent` deletes for good.                               |
+| Renaming and tidying                                  | Shows the plan first; renames are all or nothing          | When one rename fails, the others are undone, so a game is never left half renamed.                               |
+| Copying a game that is already there                  | Skips it, never overwrites                                | Same ID and the same size counts as there. `--compare-digests` also compares the disc data of another format.     |
 | A game from another region than your Wii              | Refuses, unless you pass `--allow-other-region`           | It does not start on your Wii without a region patch.                                                             |
 | Writing to a WBFS partition on a device               | Needs `--confirm-device` with its exact name; refuses a mounted volume, an internal disk and the startup disk | A wrong device name would erase someone's data.                                       |
 | Adding to or removing from a WBFS partition           | Writes game data first, checks it, then the tables; refuses while the tables disagree | A crash leaves at worst lost space, never a game whose blocks are marked free.                        |

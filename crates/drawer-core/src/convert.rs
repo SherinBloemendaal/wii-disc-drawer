@@ -240,7 +240,7 @@ pub(crate) fn write_checked(
 /// Writes a disc to `first` (and its parts), returning the files, the bytes written and the
 /// digests of the source data. The files are complete and synced when this returns. Without
 /// `digests` no digests are computed, and RVZ and WIA store none.
-pub(crate) fn write_disc(
+fn write_disc(
     disc: DiscReader,
     first: &Path,
     options: &ConvertOptions,
@@ -310,7 +310,7 @@ pub(crate) fn write_disc(
 /// left out the data differs by design, so instead every remaining partition is checked against
 /// its own hash tree. A WBFS file is also checked the way a USB loader reads it: every block
 /// that holds game data must be stored.
-pub(crate) fn check_written(
+fn check_written(
     open_source: OpenSource<'_>,
     first: &Path,
     options: &ConvertOptions,

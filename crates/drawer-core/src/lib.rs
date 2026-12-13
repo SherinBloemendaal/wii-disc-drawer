@@ -12,6 +12,7 @@ pub mod drive;
 mod error;
 pub mod image;
 pub mod layout;
+pub mod manage;
 pub mod partition;
 pub mod redump;
 pub mod region;
