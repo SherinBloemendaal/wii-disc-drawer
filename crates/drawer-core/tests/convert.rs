@@ -10,7 +10,7 @@ use drawer_core::{
     convert::{self, ConvertOptions, OutputFormat},
     image::{self, Platform},
     region::Region,
-    verify::{self, VerifyOptions},
+    verify::{self, Match, VerifyOptions},
 };
 
 fn names(dir: &std::path::Path) -> Vec<String> {
@@ -47,6 +47,7 @@ fn iso_to_every_format_and_back_is_identical() {
             convert::convert(&iso, &packed, &ConvertOptions::new(format), &mut keep_going).unwrap();
         assert_eq!(report.files, vec![packed.clone()], "{format}");
         assert_eq!(report.written.sha1, report.source.sha1, "{format}");
+        assert_eq!(report.matched, Match::Exact, "{format}");
 
         let back = dir.path().join(format!("back-from-{}.iso", format.extension()));
         convert::convert(&packed, &back, &ConvertOptions::new(OutputFormat::Iso), &mut keep_going)
@@ -123,4 +124,24 @@ fn unreadable_input_is_reported() {
             .is_err()
     );
     assert_eq!(names(dir.path()), vec!["bad.iso"]);
+}
+
+#[test]
+fn content_compare_accepts_equal_discs_and_rejects_changed_bytes() {
+    let dir = tempfile::tempdir().unwrap();
+    let iso = write_disc(dir.path(), "test.iso");
+    let rvz = dir.path().join("test.rvz");
+    convert::convert(&iso, &rvz, &ConvertOptions::new(OutputFormat::Rvz), &mut keep_going).unwrap();
+    assert_eq!(verify::compare_content(&iso, &rvz, &mut keep_going).unwrap(), vec![]);
+
+    // A GameCube disc has no hashed partitions, so any changed byte fails.
+    let changed = dir.path().join("changed.iso");
+    let mut bytes = fs::read(&iso).unwrap();
+    let at = bytes.len() - 1000;
+    bytes[at] ^= 0xFF;
+    fs::write(&changed, &bytes).unwrap();
+    assert!(matches!(
+        verify::compare_content(&iso, &changed, &mut keep_going),
+        Err(Error::VerifyFailed(_))
+    ));
 }

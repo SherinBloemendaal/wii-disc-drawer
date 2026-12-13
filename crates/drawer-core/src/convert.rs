@@ -24,7 +24,8 @@ use crate::{
     Error, Progress, Result, image,
     layout::{FAT32_PART_SIZE, wbfs_part_path},
     split::SplitWriter,
-    verify::{self, Digests},
+    verify::{self, Digests, Match},
+    wbfs::WbfsFile,
 };
 
 /// Formats this tool writes.
@@ -157,6 +158,8 @@ pub struct ConvertReport {
     pub source: Digests,
     /// Digests of the disc data read back from the written image.
     pub written: Digests,
+    /// How the written image matches the source.
+    pub matched: Match,
 }
 
 /// Converts `src` to `dest`. The format comes from `options`; `dest` is the path of the first
@@ -179,24 +182,44 @@ pub fn convert(
 
     let staging = Staging::new(parent, name)?;
     let staged_first = staging.dir.join(name);
-    let (staged, bytes_written, source) =
-        write_disc(disc, &staged_first, options, &format_options, progress)?;
-    let written = check_written(&staged_first, options, &source, progress)?;
+    let (mut staged, bytes_written, source) =
+        write_disc(disc, &staged_first, options, &format_options, true, progress)?;
+    let (mut written, mut matched) = check_written(src, &staged_first, options, &source, progress)?;
+    let mut bytes_written = bytes_written;
+
+    // RVZ and WIA store the digests of the data they were given. When the written disc is the
+    // same game data but not the same bytes, those digests would never match the image itself,
+    // so write it once more without them.
+    if matches!(matched, Match::SameContent { .. })
+        && matches!(options.format, OutputFormat::Rvz | OutputFormat::Wia)
+    {
+        for f in &staged {
+            fs::remove_file(f)?;
+        }
+        let disc = image::open(src)?;
+        let (again, bytes, _) =
+            write_disc(disc, &staged_first, options, &format_options, false, progress)?;
+        (staged, bytes_written) = (again, bytes);
+        (written, matched) =
+            check_written(src, &staged_first, options, &Digests::default(), progress)?;
+    }
 
     let targets: Vec<PathBuf> =
         (0..staged.len()).map(|i| part_path(dest, options.format, i)).collect();
     let files = move_into_place(&staged, &targets)?;
     staging.finish()?;
-    Ok(ConvertReport { files, bytes_written, source, written })
+    Ok(ConvertReport { files, bytes_written, source, written, matched })
 }
 
 /// Writes a disc to `first` (and its parts), returning the files, the bytes written and the
-/// digests of the source data. The files are complete and synced when this returns.
+/// digests of the source data. The files are complete and synced when this returns. Without
+/// `digests` no digests are computed, and RVZ and WIA store none.
 pub(crate) fn write_disc(
     disc: DiscReader,
     first: &Path,
     options: &ConvertOptions,
     format_options: &FormatOptions,
+    digests: bool,
     progress: &mut Progress<'_>,
 ) -> Result<(Vec<PathBuf>, u64, Digests)> {
     let first_owned = first.to_path_buf();
@@ -225,10 +248,10 @@ pub(crate) fn write_disc(
             },
             &ProcessOptions {
                 processor_threads: threads,
-                digest_crc32: true,
+                digest_crc32: digests,
                 digest_md5: false,
-                digest_sha1: true,
-                digest_xxh64: true,
+                digest_sha1: digests,
+                digest_xxh64: digests,
                 scrub: if options.remove_update_partition {
                     ScrubLevel::UpdatePartition
                 } else {
@@ -255,16 +278,19 @@ pub(crate) fn write_disc(
 
 /// Reads a freshly written image back and checks it.
 ///
-/// With nothing left out, the disc data read back must equal the data read from the source.
-/// With the update partition left out the data differs by design, so instead every remaining
-/// partition is checked against its own hash tree. A WBFS file is also checked the way a USB
-/// loader reads it: every block that holds game data must be stored.
+/// With nothing left out, the disc data read back must equal the data read from the source. When
+/// it does not, [`verify::compare_content`] decides: the same game data, with only hashes that
+/// were already broken in the source computed again, still passes. With the update partition
+/// left out the data differs by design, so instead every remaining partition is checked against
+/// its own hash tree. A WBFS file is also checked the way a USB loader reads it: every block
+/// that holds game data must be stored.
 pub(crate) fn check_written(
+    src: &Path,
     first: &Path,
     options: &ConvertOptions,
     source: &Digests,
     progress: &mut Progress<'_>,
-) -> Result<Digests> {
+) -> Result<(Digests, Match)> {
     let disc = image::open(first)?;
     if options.format == OutputFormat::Wbfs {
         let missing = verify::loader_check(&disc, first)?;
@@ -276,21 +302,33 @@ pub(crate) fn check_written(
         }
     }
     if options.remove_update_partition {
-        let problems = verify::check_hash_trees(&disc, progress)?;
+        let stored = match options.format {
+            OutputFormat::Wbfs => Some(WbfsFile::open(first)?),
+            _ => None,
+        };
+        let problems = verify::check_hash_trees(&disc, stored.as_ref(), progress)?;
         if let Some(p) = problems.into_iter().find_map(|p| p.error) {
             return Err(Error::VerifyFailed(p));
         }
-        return Ok(Digests::default());
+        return Ok((Digests::default(), Match::HashTrees));
     }
     let written = verify::digests(disc, false, progress)?;
-    if written.sha1 != source.sha1 || written.crc32 != source.crc32 {
+    if source.sha1.is_some() && written.sha1 == source.sha1 && written.crc32 == source.crc32 {
+        return Ok((written, Match::Exact));
+    }
+    let regenerated = verify::compare_content(src, first, progress)?;
+    if regenerated.is_empty() {
+        if source.sha1.is_none() {
+            return Ok((written, Match::Exact));
+        }
+        // The bytes are equal, yet the digests differed: the source changed while being read.
         return Err(Error::VerifyFailed(format!(
             "SHA-1 read back is {}, the source gave {}",
             Digests::hex(written.sha1.as_ref().map(|d| &d[..])),
             Digests::hex(source.sha1.as_ref().map(|d| &d[..])),
         )));
     }
-    Ok(written)
+    Ok((written, Match::SameContent { regenerated }))
 }
 
 /// Moves checked files to their final paths. All or nothing: when one move fails, the files

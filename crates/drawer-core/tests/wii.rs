@@ -16,7 +16,7 @@ use drawer_core::{
     drive::{self, AddOptions},
     image::{self, Platform},
     region::Region,
-    verify::{self, VerifyOptions},
+    verify::{self, Match, VerifyOptions},
 };
 
 fn image_path() -> PathBuf {
@@ -33,15 +33,18 @@ fn wii_image_converts_checks_and_goes_to_a_drive() {
 
     let dir = tempfile::tempdir().unwrap();
 
-    // The source itself passes its hash tree check.
+    // Many WBFS files were made by tools that left out or blanked unused sectors, which breaks
+    // the hashes of some groups. Such a source is fine; it only changes what "the same" means.
     let report = verify::verify(&src, &VerifyOptions::default(), None, &mut keep_going).unwrap();
-    assert!(report.partitions.iter().all(|p| p.error.is_none()), "{:?}", report.partitions);
+    assert_eq!(report.missing_blocks.as_ref().map(Vec::len).unwrap_or(0), 0);
+    let source_intact = report.partitions.iter().all(|p| p.error.is_none());
 
     // To WBFS: the loader check runs inside convert and must pass.
     let wbfs = dir.path().join("game.wbfs");
     let to_wbfs =
         convert::convert(&src, &wbfs, &ConvertOptions::new(OutputFormat::Wbfs), &mut keep_going)
             .unwrap();
+    assert_eq!(to_wbfs.matched, Match::Exact);
     assert_eq!(to_wbfs.written.sha1, to_wbfs.source.sha1);
     let disc = image::open(&wbfs).unwrap();
     assert!(verify::loader_check(&disc, &wbfs).unwrap().is_empty());
@@ -51,12 +54,24 @@ fn wii_image_converts_checks_and_goes_to_a_drive() {
     let to_rvz =
         convert::convert(&wbfs, &rvz, &ConvertOptions::new(OutputFormat::Rvz), &mut keep_going)
             .unwrap();
-    assert_eq!(to_rvz.written.sha1, to_wbfs.source.sha1);
+    match &to_rvz.matched {
+        Match::Exact => assert_eq!(to_rvz.written.sha1, to_wbfs.source.sha1),
+        Match::SameContent { regenerated } => {
+            assert!(!source_intact, "an intact source must convert bit for bit");
+            assert!(!regenerated.is_empty());
+            // The RVZ stores no digests that would not match its own data.
+            let rvz_report =
+                verify::verify(&rvz, &VerifyOptions::default(), None, &mut keep_going).unwrap();
+            assert_eq!(rvz_report.matches_stored, None);
+        }
+        Match::HashTrees => panic!("nothing was left out"),
+    }
     let iso = dir.path().join("game.iso");
     let to_iso =
         convert::convert(&rvz, &iso, &ConvertOptions::new(OutputFormat::Iso), &mut keep_going)
             .unwrap();
-    assert_eq!(to_iso.written.sha1, to_wbfs.source.sha1);
+    assert_eq!(to_iso.matched, Match::Exact);
+    assert_eq!(to_iso.written.sha1, to_rvz.written.sha1);
     assert_eq!(fs::metadata(&iso).unwrap().len(), info.disc_size);
 
     // On a drive: the right layout, found again, never twice, and the region check.

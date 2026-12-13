@@ -26,7 +26,7 @@ Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Re
 
 - **Every direction.** Convert between ISO, WBFS, RVZ, WIA, CISO and GCZ, both ways: RVZ to WBFS, WBFS to ISO, ISO to RVZ and every other pair.
 - **The layout your loader reads.** Games go to `wbfs/Title [ID6]/ID6.wbfs`, split into 4 GiB parts for FAT32, the layout USB Loader GX, WiiFlow and CFG read.
-- **Checked after every write.** Each image is read back before it counts. Something that does not match is removed, never kept.
+- **Checked after every write.** Each image is read back before it counts: the same disc bit for bit, or for a source with already broken hashes, the same game data. Something that does not match is removed, never kept.
 - **Nothing half done.** Work happens in a hidden folder and moves into place only once it passed its check. Stop with Ctrl-C and nothing is left behind.
 - **Never overwrites.** An existing file or a game that is already on the drive is refused.
 - **Your Wii's region.** Set your console's region once, and a game from another region is refused unless you say otherwise.
@@ -62,6 +62,7 @@ drawer verify game.wbfs --dat "Nintendo - Wii.dat"
 | What                                                  | What Wii Disc Drawer does                                 | Why                                                                                                               |
 | ----------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Writing a converted image                             | Reads it back and compares it with the source             | A copy only counts once it is proven to be the same disc.                                                         |
+| A source whose own hashes are already broken          | Accepts only the same game data, and says so              | Tools that made WBFS files often blanked unused sectors. Their hashes cannot be kept; the game data is compared instead. |
 | A WBFS file                                           | Checks that every block with game data is stored          | A loader reads a missing block as zeroes. That is fine for padding, and breaks the game for real data.            |
 | Leaving out the update partition                      | Off unless you ask, and only for WBFS and CISO            | With it the original disc can be restored bit for bit. Without it the result is checked against its hash trees.   |
 | A file or game that already exists                    | Refuses                                                   | Your copies are often the only ones.                                                                              |

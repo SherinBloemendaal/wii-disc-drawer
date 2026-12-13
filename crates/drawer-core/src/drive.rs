@@ -14,6 +14,7 @@ use crate::{
     image::{self, GameInfo, Platform},
     layout::{self, game_id_from_name, wii_game_dir},
     region::{self, Region},
+    verify::Match,
 };
 
 /// Hidden folder at the root of the drive for work in progress. Loaders do not look there.
@@ -102,6 +103,8 @@ pub struct Added {
     pub files: Vec<PathBuf>,
     /// Bytes written.
     pub bytes_written: u64,
+    /// How the written game matches the source.
+    pub matched: Match,
 }
 
 /// Checks whether a game can be added, without writing anything.
@@ -182,9 +185,16 @@ pub fn add(
     let staged_first = work.dir.join(&first_name);
     let disc = image::open(src)?;
     let format_options = convert_options_nod(&convert_options)?;
-    let (staged, bytes_written, source) =
-        convert::write_disc(disc, &staged_first, &convert_options, &format_options, progress)?;
-    convert::check_written(&staged_first, &convert_options, &source, progress)?;
+    let (staged, bytes_written, source) = convert::write_disc(
+        disc,
+        &staged_first,
+        &convert_options,
+        &format_options,
+        true,
+        progress,
+    )?;
+    let (_, matched) =
+        convert::check_written(src, &staged_first, &convert_options, &source, progress)?;
 
     // Another run may have added the same game meanwhile.
     if let Some(existing) = find(drive, &info.id)? {
@@ -207,7 +217,7 @@ pub fn add(
     work.finish()?;
     // Leave the work folder only when it is empty; other runs may still use it.
     let _ = fs::remove_dir(drive.join(WORK_DIR));
-    Ok(Added { info, files, bytes_written })
+    Ok(Added { info, files, bytes_written, matched })
 }
 
 fn convert_options_nod(options: &ConvertOptions) -> Result<nod::write::FormatOptions> {

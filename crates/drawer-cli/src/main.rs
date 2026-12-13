@@ -19,7 +19,7 @@ use drawer_core::{
     layout::FAT32_PART_SIZE,
     redump::RedumpDb,
     region::{self, Region},
-    verify::{self, Digests, VerifyOptions},
+    verify::{self, Digests, Match, VerifyOptions},
 };
 use indicatif::{ProgressBar, ProgressStyle};
 
@@ -164,9 +164,9 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
                 println!("wrote {}", f.display());
             }
             println!(
-                "{} written, check passed (SHA-1 {})",
+                "{} written, check passed: {}",
                 size(report.bytes_written),
-                checked_sha1(&report.written, &report.source)
+                describe_match(&report.matched, &report.written)
             );
             Ok(ExitCode::SUCCESS)
         }
@@ -324,6 +324,13 @@ fn add_one(src: &Path, drive: &Path, options: &AddOptions, stop: &AtomicBool) ->
         added.files.len(),
         if added.files.len() == 1 { "" } else { "s" }
     );
+    if let Match::SameContent { regenerated } = &added.matched {
+        println!(
+            "  the same game data; {} sector group{} with broken hashes in the source computed again",
+            regenerated.len(),
+            if regenerated.len() == 1 { "" } else { "s" }
+        );
+    }
     Ok(())
 }
 
@@ -375,11 +382,17 @@ fn region_label(r: Option<Region>) -> &'static str {
     r.map_or("region free", Region::label)
 }
 
-fn checked_sha1(written: &Digests, source: &Digests) -> String {
-    if written.sha1.is_some() {
-        written.sha1_hex()
-    } else {
-        format!("source {}, hash trees checked", source.sha1_hex())
+fn describe_match(matched: &Match, written: &Digests) -> String {
+    match matched {
+        Match::Exact => format!("the same disc bit for bit (SHA-1 {})", written.sha1_hex()),
+        Match::SameContent { regenerated } => format!(
+            "the same game data; {} sector group{} had broken hashes in the source and \
+             {} computed again",
+            regenerated.len(),
+            if regenerated.len() == 1 { "" } else { "s" },
+            if regenerated.len() == 1 { "its hashes were" } else { "their hashes were" },
+        ),
+        Match::HashTrees => "every partition matches its hash tree".to_string(),
     }
 }
 
