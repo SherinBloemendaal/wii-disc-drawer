@@ -6,7 +6,6 @@
 //! only those games are kept in memory. Covers are in [`covers`].
 
 pub mod covers;
-pub mod http;
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -22,8 +21,7 @@ use quick_xml::{
 };
 use serde::Serialize;
 
-use self::http::Fetch;
-use crate::{Error, Result};
+use crate::{Error, Result, net::Http};
 
 /// Where the titles database is downloaded from. Without a `LANG` parameter it holds the titles
 /// in every language.
@@ -398,10 +396,8 @@ pub struct UpdateReport {
 
 /// Downloads the database into `cache_dir`. The download is read in full before it replaces
 /// the old copy, so a broken or cut-off download never takes its place.
-pub fn update(fetch: &mut dyn Fetch, cache_dir: &Path) -> Result<UpdateReport> {
-    let bytes = fetch
-        .get(DATABASE_URL, DATABASE_LIMIT)?
-        .ok_or_else(|| Error::Network(format!("{DATABASE_URL}: not found")))?;
+pub fn update(http: &dyn Http, cache_dir: &Path) -> Result<UpdateReport> {
+    let bytes = http.get(DATABASE_URL, DATABASE_LIMIT)?;
     let db = Database::from_zip(Cursor::new(&bytes), Some(&HashSet::new()))?;
     if db.total() == 0 {
         return Err(Error::Database("the downloaded database holds no games".into()));
@@ -424,6 +420,7 @@ pub(crate) mod tests {
     use std::io::Write;
 
     use super::*;
+    use crate::net::fake::FakeHttp;
 
     /// A tiny database written by hand for the tests, in the shape GameTDB publishes.
     pub(crate) const XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -551,27 +548,18 @@ pub(crate) mod tests {
         assert!(Database::from_xml(broken.as_bytes(), None).is_err());
     }
 
-    struct Fake(Option<Vec<u8>>, Vec<String>);
-
-    impl Fetch for Fake {
-        fn get(&mut self, url: &str, _limit: u64) -> Result<Option<Vec<u8>>> {
-            self.1.push(url.to_string());
-            Ok(self.0.clone())
-        }
-    }
-
     #[test]
     fn update_saves_a_good_download_and_refuses_a_bad_one() {
         let dir = tempfile::tempdir().unwrap();
         let cache = dir.path().join("cache");
 
-        let mut bad = Fake(Some(b"<html>busy</html>".to_vec()), vec![]);
-        assert!(update(&mut bad, &cache).is_err());
+        let bad = FakeHttp::default().with(DATABASE_URL, b"<html>busy</html>".to_vec());
+        assert!(update(&bad, &cache).is_err());
         assert!(!database_path(&cache).exists());
 
-        let mut good = Fake(Some(zip_of(XML)), vec![]);
-        let report = update(&mut good, &cache).unwrap();
-        assert_eq!(good.1, [DATABASE_URL]);
+        let good = FakeHttp::default().with(DATABASE_URL, zip_of(XML));
+        let report = update(&good, &cache).unwrap();
+        assert_eq!(*good.asked.borrow(), [DATABASE_URL]);
         assert_eq!(report.games, 3);
         assert_eq!(report.version.as_deref(), Some("20260101120000"));
         let db = open_cached(&cache, None).unwrap().unwrap();
@@ -579,8 +567,8 @@ pub(crate) mod tests {
         assert!(cached_at(&cache).is_some());
 
         // A failed refresh keeps the copy that is there.
-        let mut gone = Fake(None, vec![]);
-        assert!(update(&mut gone, &cache).is_err());
+        let gone = FakeHttp::default();
+        assert!(update(&gone, &cache).is_err());
         assert!(open_cached(&cache, None).unwrap().is_some());
     }
 

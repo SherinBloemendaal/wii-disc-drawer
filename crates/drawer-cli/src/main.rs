@@ -2,6 +2,7 @@
 
 mod config;
 mod gametdb;
+mod online;
 mod partition;
 
 use std::{
@@ -202,6 +203,12 @@ enum Command {
         #[command(subcommand)]
         action: GametdbAction,
     },
+    /// Homebrew apps from the Open Shop Channel: list, search, install, update and remove.
+    Homebrew(online::HomebrewArgs),
+    /// Send a .dol, .elf or zipped app to the Homebrew Channel over the network.
+    Wiiload(online::WiiloadArgs),
+    /// Download cheat codes for USB Loader GX into txtcodes/, and write codes/ID6.gct.
+    Cheats(online::CheatsArgs),
     /// Show or change settings.
     Config {
         #[command(subcommand)]
@@ -437,6 +444,9 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
             gametdb::run_covers(CoversArgs { drive, to, loader, kinds, dry_run }, stop)
         }
         Command::Gametdb { action } => gametdb::run_gametdb(action),
+        Command::Homebrew(args) => online::homebrew(args),
+        Command::Wiiload(args) => online::wiiload(args, stop),
+        Command::Cheats(args) => online::cheats(args),
         Command::Config { action } => {
             let mut cfg = config::load()?;
             if let Some(ConfigAction::Language { code }) = &action {

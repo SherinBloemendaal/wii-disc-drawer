@@ -16,9 +16,9 @@ use drawer_core::{
     gametdb::{
         self, Database, FALLBACK_LANGUAGE, TitleInfo,
         covers::{self, CoverKind, CoverOutcome, Loader},
-        http::{HttpFetcher, RateLimiter},
     },
     manage,
+    net::Client,
 };
 
 use crate::config;
@@ -127,7 +127,7 @@ pub fn run_gametdb(action: GametdbAction) -> Result<ExitCode> {
     match action {
         GametdbAction::Update => {
             println!("Downloading {}", gametdb::DATABASE_URL);
-            let report = gametdb::update(&mut HttpFetcher::new(), &cache)?;
+            let report = gametdb::update(&Client::new(covers::INTERVAL), &cache)?;
             println!(
                 "{} games, version {}, saved to {} ({})",
                 report.games,
@@ -285,15 +285,14 @@ pub fn run_covers(args: CoversArgs, stop: &AtomicBool) -> Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     }
     let lang = language()?;
-    let mut fetch = HttpFetcher::new();
-    let mut limiter = RateLimiter::new(RateLimiter::DEFAULT_INTERVAL);
+    let http = Client::new(covers::INTERVAL);
     let (mut saved, mut missing, mut failed) = (0, 0, 0);
     for job in &plan.jobs {
         if stop.load(Ordering::SeqCst) {
             println!("stopped");
             break;
         }
-        match covers::fetch_cover(job, &lang, &mut fetch, &mut limiter) {
+        match covers::fetch_cover(job, &lang, &http) {
             Ok(CoverOutcome::Saved { language, files }) => {
                 saved += 1;
                 println!("  {} {}: saved ({language}), {} file(s)", job.id, job.kind, files.len());

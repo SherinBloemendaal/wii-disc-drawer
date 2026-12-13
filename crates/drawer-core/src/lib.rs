@@ -6,21 +6,25 @@
 
 #![warn(missing_docs)]
 
+pub mod cheats;
 pub mod convert;
 pub mod device;
 pub mod drive;
 mod error;
 pub mod export;
 pub mod gametdb;
+pub mod homebrew;
 pub mod image;
 pub mod layout;
 pub mod manage;
+pub mod net;
 pub mod partition;
 pub mod redump;
 pub mod region;
 pub mod split;
 pub mod verify;
 pub mod wbfs;
+pub mod wiiload;
 
 pub use error::{Error, Result};
 

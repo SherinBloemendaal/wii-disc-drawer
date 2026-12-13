@@ -107,7 +107,7 @@ pub enum Error {
         /// Why not.
         reason: String,
     },
-    /// A download from GameTDB failed.
+    /// A download failed.
     #[error("download failed: {0}")]
     Network(String),
     /// The GameTDB titles database could not be read.
@@ -121,5 +121,11 @@ pub enum Error {
 impl Error {
     pub(crate) fn open(path: &std::path::Path, source: nod::Error) -> Self {
         Error::Open { path: path.to_path_buf(), source }
+    }
+}
+
+impl From<crate::net::HttpError> for Error {
+    fn from(e: crate::net::HttpError) -> Self {
+        Error::Network(e.to_string())
     }
 }

@@ -21,7 +21,7 @@ use std::{
 
 use serde::Serialize;
 
-use super::http::{Fetch, RateLimiter};
+use crate::net::{self, Http};
 use crate::{Error, Result, layout::is_valid_game_id};
 
 /// Where GameTDB serves Wii covers.
@@ -29,6 +29,9 @@ pub const ART_URL: &str = "https://art.gametdb.com/wii";
 
 /// Largest cover accepted. A high quality full cover is a few MB.
 const COVER_LIMIT: u64 = 16 * 1024 * 1024;
+
+/// Time between requests to GameTDB, so a run over a big collection stays polite.
+pub const INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// Kind of cover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
@@ -221,14 +224,13 @@ pub enum CoverOutcome {
 }
 
 /// Fetches one cover, trying the languages of [`languages_for`] and, for full covers, the high
-/// quality one first. Every request waits for `limiter`. The cover is saved to each target that
+/// quality one first. The cover is saved to each target that
 /// is still missing: written next to it under a hidden name and then renamed, so a loader never
 /// sees half a file and an existing file is never overwritten.
 pub fn fetch_cover(
     job: &CoverJob,
     preferred_language: &str,
-    fetch: &mut dyn Fetch,
-    limiter: &mut RateLimiter,
+    http: &dyn Http,
 ) -> Result<CoverOutcome> {
     if !is_valid_game_id(&job.id) {
         return Err(Error::Network(format!("{} is no game ID", job.id)));
@@ -236,8 +238,7 @@ pub fn fetch_cover(
     for language in languages_for(&job.id, preferred_language) {
         for folder in job.kind.art_folders() {
             let url = cover_url(folder, &language, &job.id);
-            limiter.wait();
-            let Some(bytes) = fetch.get(&url, COVER_LIMIT)? else { continue };
+            let Some(bytes) = net::get_if_found(http, &url, COVER_LIMIT)? else { continue };
             if !bytes.starts_with(PNG_SIGNATURE) {
                 return Err(Error::Network(format!("{url}: the answer is no PNG picture")));
             }
@@ -280,29 +281,10 @@ fn save_new(path: &Path, bytes: &[u8]) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use std::{collections::HashMap, time::Duration};
-
     use super::*;
+    use crate::net::fake::FakeHttp;
 
     const PNG: &[u8] = b"\x89PNG\r\n\x1a\nfake picture";
-
-    /// Serves the URLs it was given and 404 for the rest, and records every request.
-    #[derive(Default)]
-    struct FakeArt {
-        files: HashMap<String, Vec<u8>>,
-        asked: Vec<String>,
-    }
-
-    impl Fetch for FakeArt {
-        fn get(&mut self, url: &str, _limit: u64) -> Result<Option<Vec<u8>>> {
-            self.asked.push(url.to_string());
-            Ok(self.files.get(url).cloned())
-        }
-    }
-
-    fn no_wait() -> RateLimiter {
-        RateLimiter::new(Duration::ZERO)
-    }
 
     #[test]
     fn folders_follow_the_loaders() {
@@ -378,7 +360,7 @@ mod tests {
     fn falls_back_to_english_and_writes_every_target() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        let mut art = FakeArt::default();
+        let mut art = FakeHttp::default();
         art.files.insert(cover_url("cover", "EN", "RMGP01"), PNG.to_vec());
         let job = CoverJob {
             id: "RMGP01".into(),
@@ -388,9 +370,9 @@ mod tests {
                 cover_path(root, Loader::WiiFlow, CoverKind::Box2d, "RMGP01").unwrap(),
             ],
         };
-        let outcome = fetch_cover(&job, "NL", &mut art, &mut no_wait()).unwrap();
+        let outcome = fetch_cover(&job, "NL", &art).unwrap();
         assert_eq!(
-            art.asked,
+            *art.asked.borrow(),
             [cover_url("cover", "NL", "RMGP01"), cover_url("cover", "EN", "RMGP01")]
         );
         let CoverOutcome::Saved { language, files } = outcome else { panic!("not saved") };
@@ -410,13 +392,13 @@ mod tests {
     #[test]
     fn full_cover_prefers_high_quality_then_normal_in_the_same_language() {
         let dir = tempfile::tempdir().unwrap();
-        let mut art = FakeArt::default();
+        let mut art = FakeHttp::default();
         art.files.insert(cover_url("coverfull", "US", "RMGE01"), PNG.to_vec());
         let target = dir.path().join("full/RMGE01.png");
         let job = CoverJob { id: "RMGE01".into(), kind: CoverKind::Full, targets: vec![target] };
-        let outcome = fetch_cover(&job, "NL", &mut art, &mut no_wait()).unwrap();
+        let outcome = fetch_cover(&job, "NL", &art).unwrap();
         assert_eq!(
-            art.asked,
+            *art.asked.borrow(),
             [cover_url("coverfullHQ", "US", "RMGE01"), cover_url("coverfull", "US", "RMGE01")]
         );
         assert!(matches!(outcome, CoverOutcome::Saved { ref language, .. } if language == "US"));
@@ -427,19 +409,16 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let target = dir.path().join("x/RMGP01.png");
         let job = CoverJob { id: "RMGP01".into(), kind: CoverKind::Disc, targets: vec![target] };
-        let mut art = FakeArt::default();
-        assert_eq!(
-            fetch_cover(&job, "EN", &mut art, &mut no_wait()).unwrap(),
-            CoverOutcome::NotFound
-        );
+        let mut art = FakeHttp::default();
+        assert_eq!(fetch_cover(&job, "EN", &art).unwrap(), CoverOutcome::NotFound);
         assert!(!job.targets[0].exists());
 
         art.files.insert(cover_url("disc", "EN", "RMGP01"), b"<html>".to_vec());
-        assert!(fetch_cover(&job, "EN", &mut art, &mut no_wait()).is_err());
+        assert!(fetch_cover(&job, "EN", &art).is_err());
         assert!(!job.targets[0].exists());
 
         let bad = CoverJob { id: "../../x".into(), kind: CoverKind::Disc, targets: vec![] };
-        assert!(fetch_cover(&bad, "EN", &mut art, &mut no_wait()).is_err());
+        assert!(fetch_cover(&bad, "EN", &art).is_err());
     }
 
     #[test]
