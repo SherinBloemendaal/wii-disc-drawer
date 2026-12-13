@@ -1,6 +1,7 @@
 //! `drawer`: the command line tool of Wii Disc Drawer.
 
 mod config;
+mod online;
 
 use std::{
     path::{Path, PathBuf},
@@ -106,6 +107,12 @@ enum Command {
         #[arg(long)]
         remove_update_partition: bool,
     },
+    /// Homebrew apps from the Open Shop Channel: list, search, install, update and remove.
+    Homebrew(online::HomebrewArgs),
+    /// Send a .dol, .elf or zipped app to the Homebrew Channel over the network.
+    Wiiload(online::WiiloadArgs),
+    /// Download cheat codes for USB Loader GX into txtcodes/, and write codes/ID6.gct.
+    Cheats(online::CheatsArgs),
     /// Show or change settings.
     Config {
         #[command(subcommand)]
@@ -286,6 +293,9 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
             }
             Ok(if failed == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE })
         }
+        Command::Homebrew(args) => online::homebrew(args),
+        Command::Wiiload(args) => online::wiiload(args, stop),
+        Command::Cheats(args) => online::cheats(args),
         Command::Config { action } => {
             let mut cfg = config::load()?;
             if let Some(ConfigAction::Console { region }) = action {
