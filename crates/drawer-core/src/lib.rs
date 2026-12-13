@@ -9,6 +9,8 @@
 pub mod convert;
 pub mod drive;
 mod error;
+pub mod export;
+pub mod gametdb;
 pub mod image;
 pub mod layout;
 pub mod redump;
