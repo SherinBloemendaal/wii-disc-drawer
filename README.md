@@ -43,8 +43,6 @@ Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Re
 
 ## 📦 Install
 
-There is no release yet. Build it from source (see [Building](#-building)); the one-line install below works from the first release on.
-
 ```bash
 curl -fsSL https://sherin.dev/wii-disc-drawer/install.sh | bash
 ```
