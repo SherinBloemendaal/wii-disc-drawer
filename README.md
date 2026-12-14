@@ -13,14 +13,14 @@
 **Wii Disc Drawer** puts your own Wii game backups on a USB drive for USB Loader GX, WiiFlow and CFG, from your Mac.<br>
 Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Repo: [github.com/SherinBloemendaal/wii-disc-drawer](https://github.com/SherinBloemendaal/wii-disc-drawer)
 
-[Highlights](#-highlights) · [Install](#-install) · [Usage](#-usage) · [How it keeps your games safe](#-how-it-keeps-your-games-safe) · [Formats](#-formats) · [Building](#-building) · [Releasing](#-releasing)
+[Highlights](#-highlights) · [Install](#-install) · [The Mac app](#-the-mac-app) · [Usage](#-usage) · [How it keeps your games safe](#-how-it-keeps-your-games-safe) · [Formats](#-formats) · [Building](#-building) · [Releasing](#-releasing)
 
 </div>
 
 <br>
 
 > [!NOTE]
-> This is the command line tool, the first part of Wii Disc Drawer. The Mac app with covers follows. Wii Disc Drawer is for copies of discs you own; it does not download games.
+> Wii Disc Drawer is a Mac app and a command line tool, built on the same core. It is for copies of discs you own; it does not download games.
 
 ## ✨ Highlights
 
@@ -43,11 +43,27 @@ Website: [sherin.dev/wii-disc-drawer](https://sherin.dev/wii-disc-drawer/) · Re
 
 ## 📦 Install
 
+**The Mac app:** download `Wii-Disc-Drawer-X.Y.Z.dmg` from the [latest release](https://github.com/SherinBloemendaal/wii-disc-drawer/releases/latest), open it and drag Wii Disc Drawer to Applications. It needs macOS 26 and runs on Apple Silicon and Intel.
+
+**The command line tool:**
+
 ```bash
 curl -fsSL https://sherin.dev/wii-disc-drawer/install.sh | bash
 ```
 
 The script downloads `drawer-macos.tar.gz` from the GitHub release, checks it against `SHA256SUMS`, and installs `drawer` into `/usr/local/bin` (or `~/.local/bin` when that is not writable; override with `DRAWER_INSTALL`). Pin a release with `bash -s v0.1.0`. Releases are signed with the Developer ID of Vitrion B.V. and notarized by Apple.
+
+## 🖥️ The Mac app
+
+Plug in the USB drive or SD card of your Wii and the app shows its games with their covers from GameTDB.
+
+- **Add by dragging.** Drop disc images on the library or on a drive in the sidebar. Each one is checked first (what it is, whether it is on the drive already, its region), then converted for the loader, written and checked again, with progress per game.
+- **Your Wii's region.** Tell the app which Wii you have and a game from another region gets a warning before it goes on the drive, and a mark in the library.
+- **Look after the drive.** Move games to the Trash, rename them, tidy every folder into the layout loaders read, check a game again against its hashes, and save the list of games as HTML or CSV.
+- **Convert.** Turn images into WBFS, ISO, RVZ or CISO, from a drive or from files on your Mac, with the same check after writing.
+- **Homebrew and cheats.** Install, update and remove apps from the Open Shop Channel, send a program to the Homebrew Channel over the network, and switch on cheat codes per game.
+- **Shared settings.** The console region and the title language are the ones `drawer config` sets; the app and the tool read the same file.
+- **English and Dutch.**
 
 ## 🧭 Usage
 
@@ -156,7 +172,7 @@ Disc formats are handled by [nod](https://github.com/encounter/nod) (MIT or Apac
 
 ## 🔨 Building
 
-Requires Rust 1.85 or later.
+The command line tool requires Rust 1.85 or later. The Mac app also needs Xcode 26 (Swift 6.2) on macOS 26.
 
 ```bash
 cargo build --release          # target/release/drawer
@@ -170,6 +186,23 @@ The tests on a real Wii disc read a backup of your own and write only to a tempo
 DRAWER_TEST_WII_IMAGE=/path/to/game.wbfs cargo test -p drawer-core --test wii -- --ignored
 ```
 
+The Mac app:
+
+```bash
+./build-app.sh                 # build/Wii Disc Drawer.app for this Mac, ad-hoc signed
+UNIVERSAL=1 ./build-app.sh     # Apple Silicon and Intel in one app
+scripts/make-dmg.sh            # build/Wii-Disc-Drawer-X.Y.Z.dmg from the app
+scripts/build-rust.sh && swift test   # the Swift tests, against the Rust core
+```
+
+`build-app.sh` builds the Rust core first (`scripts/build-rust.sh`, into `build/rust`), then the SwiftUI app with `swift build`. With `SIGN_IDENTITY` set to a Developer ID it signs with the hardened runtime, ready for notarization. The app's texts live in `Sources/WiiDiscDrawer/Resources/Localizable.xcstrings`; `scripts/strings.py missing` lists the ones that have no Dutch yet, and `scripts/strings.py build nl.json` adds them.
+
+### How the app talks to the core
+
+The app links the Rust core in as a static library, through a small C interface: `crates/drawer-ffi`. It has two functions, `drawer_call(method, request, progress, context)` and `drawer_free(answer)`. A method is a name such as `drive.scan` or `drive.add`; the request and the answer are JSON, and an error comes back as `{"error": {"kind", "message", ...}}` with a stable kind the app can act on. Long tasks report progress through a C callback, and returning `false` from it stops the task, which then removes what it wrote. `Sources/DrawerKit` wraps this in typed Swift calls that run off the main thread and stop when their Swift task is cancelled.
+
+This was chosen over UniFFI because the boundary is narrow and the core's types already serialize to JSON with serde: the bridge needs no code generator, no generated Swift to keep in step and no extra build tooling, Swift decodes the answers with `Codable`, and the whole interface fits in one short header. The cost, a JSON round trip per call, is nothing next to reading and writing gigabytes of disc data.
+
 <details>
 <summary><b>Project layout</b></summary>
 
@@ -180,10 +213,16 @@ DRAWER_TEST_WII_IMAGE=/path/to/game.wbfs cargo test -p drawer-core --test wii --
 | `crates/drawer-core`    | Reading, converting and checking images, the drive layout, the region check, Redump.    |
 | `crates/drawer-core/src/gametdb` | The GameTDB titles database and covers.                                       |
 | `crates/drawer-cli`     | The `drawer` command.                                                                   |
-| `art/`                  | The app icon, as SVG.                                                                   |
-| `Resources/`            | `AppIcon.icns`, for the Mac app.                                                        |
+| `crates/drawer-ffi`     | The C interface the Mac app calls: `include/drawer.h`, its methods in `src/api.rs`.     |
+| `Sources/DrawerKit`     | Swift access to the core: typed calls, progress and cancelling.                         |
+| `Sources/WiiDiscDrawer` | The SwiftUI app, with its String Catalog in `Resources/`.                               |
+| `Tests/DrawerKitTests`  | Swift tests of the bridge against the real core.                                        |
+| `build-app.sh`          | Builds the Mac app; `scripts/build-rust.sh` builds the core for it.                     |
+| `scripts/make-dmg.sh`   | Builds the DMG, with `scripts/dmg-settings.py`.                                         |
+| `art/`                  | The app icon and the DMG background, as SVG.                                            |
+| `Resources/`            | `Info.plist`, `AppIcon.icns` and the DMG background, for the Mac app.                   |
 | `assets/`               | The pictures in this README.                                                            |
-| `scripts/make-art.sh`   | Turns `art/` into `Resources/AppIcon.icns` and `assets/icon-256.png`.                   |
+| `scripts/make-art.sh`   | Turns `art/` into `Resources/` and `assets/icon-256.png`.                               |
 | `install.sh`            | The install script.                                                                     |
 | `release-notes/`        | The notes of every release.                                                             |
 
@@ -204,11 +243,11 @@ git tag vX.Y.Z
 git push origin main vX.Y.Z
 ```
 
-The [Release workflow](.github/workflows/release.yml) then tests, builds `drawer` for Apple Silicon and Intel in one binary, signs and notarizes it, and publishes `drawer-macos.tar.gz` with `SHA256SUMS`. A tag with a suffix, like `v1.2.0-beta.1`, is published as a prerelease.
+The [Release workflow](.github/workflows/release.yml) then tests, builds `drawer` and the Mac app for Apple Silicon and Intel, signs and notarizes both, and publishes `drawer-macos.tar.gz` and `Wii-Disc-Drawer-X.Y.Z.dmg` with `SHA256SUMS`. The app takes its version from the tag. A tag with a suffix, like `v1.2.0-beta.1`, is published as a prerelease.
 
 ### Developer ID and notarization
 
-With these six repository secrets the Release workflow signs `drawer` with the Developer ID of Vitrion B.V., with the hardened runtime, and has Apple notarize it with the team's App Store Connect API key. Without any of them the release is ad-hoc signed and not notarized. With only some of them it fails.
+With these six repository secrets the Release workflow signs `drawer`, the app and the DMG with the Developer ID of Vitrion B.V., with the hardened runtime, and has Apple notarize them with the team's App Store Connect API key. Without any of them the release is ad-hoc signed and not notarized. With only some of them it fails.
 
 | Secret                       | What                                                                               |
 | ---------------------------- | ---------------------------------------------------------------------------------- |
