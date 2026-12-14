@@ -243,7 +243,7 @@ git tag vX.Y.Z
 git push origin main vX.Y.Z
 ```
 
-The [Release workflow](.github/workflows/release.yml) then tests, builds `drawer` and the Mac app for Apple Silicon and Intel, signs and notarizes both, and publishes `drawer-macos.tar.gz` and `Wii-Disc-Drawer-X.Y.Z.dmg` with `SHA256SUMS`. The app takes its version from the tag. A tag with a suffix, like `v1.2.0-beta.1`, is published as a prerelease.
+The [Release workflow](.github/workflows/release.yml) then tests, builds `drawer` and the Mac app for Apple Silicon and Intel, signs and notarizes both, and publishes `drawer-macos.tar.gz`, `Wii-Disc-Drawer-X.Y.Z.dmg` and `WiiDiscDrawer.zip` (the app on its own) with `SHA256SUMS`. The DMG is signed, notarized and stapled itself, and so is the app in it and in the zip. The app takes its version from the tag. A tag with a suffix, like `v1.2.0-beta.1`, is published as a prerelease.
 
 ### Developer ID and notarization
 

@@ -1,7 +1,8 @@
 name: Release
 
 # A tag v1.2.3 tests Wii Disc Drawer, builds the `drawer` command and the Mac app for Apple Silicon and Intel,
-# and publishes a GitHub release with drawer-macos.tar.gz, Wii-Disc-Drawer-1.2.3.dmg (the app) and SHA256SUMS.
+# and publishes a GitHub release with drawer-macos.tar.gz, Wii-Disc-Drawer-1.2.3.dmg (the app),
+# WiiDiscDrawer.zip (the app on its own) and SHA256SUMS.
 #
 # With the Developer ID secrets the binary, the app and the DMG are signed by Vitrion B.V. with the hardened
 # runtime and notarized by Apple, so macOS runs them without a warning: APPLE_CERTIFICATE (the .p12 in base64), APPLE_CERTIFICATE_PASSWORD,
@@ -292,6 +293,8 @@ jobs:
           fi
           cat build/notes.md
 
+      # WiiDiscDrawer.zip is the app on its own, zipped after its ticket was stapled. SHA256SUMS covers every
+      # file a person or a script downloads.
       - name: Package and write SHA256SUMS
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -299,9 +302,10 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           tar -C build -czf dist/drawer-macos.tar.gz drawer
+          ditto -c -k --sequesterRsrc --keepParent "build/Wii Disc Drawer.app" dist/WiiDiscDrawer.zip
           cp "build/Wii-Disc-Drawer-${VERSION}.dmg" dist/
           cd dist
-          shasum -a 256 drawer-macos.tar.gz "Wii-Disc-Drawer-${VERSION}.dmg" > SHA256SUMS
+          shasum -a 256 drawer-macos.tar.gz "Wii-Disc-Drawer-${VERSION}.dmg" WiiDiscDrawer.zip | LC_ALL=C sort -k2 > SHA256SUMS
           cat SHA256SUMS
 
       # A draft first, published only once every file is on it.
@@ -313,7 +317,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          expected=(drawer-macos.tar.gz "Wii-Disc-Drawer-${VERSION}.dmg" SHA256SUMS)
+          expected=(drawer-macos.tar.gz "Wii-Disc-Drawer-${VERSION}.dmg" WiiDiscDrawer.zip SHA256SUMS)
           files=()
           for name in "${expected[@]}"; do files+=("dist/${name}"); done
           if gh release view "${TAG}" >/dev/null 2>&1; then
