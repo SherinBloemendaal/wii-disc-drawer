@@ -1,10 +1,11 @@
 name: Release
 
-# A tag v1.2.3 tests Wii Disc Drawer, builds the `drawer` command for Apple Silicon and Intel in one binary,
-# and publishes a GitHub release with drawer-macos.tar.gz and SHA256SUMS.
+# A tag v1.2.3 tests Wii Disc Drawer, builds the `drawer` command and the Mac app for Apple Silicon and Intel,
+# and publishes a GitHub release with drawer-macos.tar.gz, Wii-Disc-Drawer-1.2.3.dmg (the app),
+# WiiDiscDrawer.zip (the app on its own) and SHA256SUMS.
 #
-# With the Developer ID secrets the binary is signed by Vitrion B.V. with the hardened runtime and notarized by
-# Apple, so macOS runs it without a warning: APPLE_CERTIFICATE (the .p12 in base64), APPLE_CERTIFICATE_PASSWORD,
+# With the Developer ID secrets the binary, the app and the DMG are signed by Vitrion B.V. with the hardened
+# runtime and notarized by Apple, so macOS runs them without a warning: APPLE_CERTIFICATE (the .p12 in base64), APPLE_CERTIFICATE_PASSWORD,
 # APPLE_TEAM_ID, and the team's App Store Connect API key that notarizes: APPLE_API_KEY (its key ID),
 # APPLE_API_ISSUER (the issuer ID) and APPLE_API_KEY_P8 (the contents of its .p8 file). Without any of them the
 # release is ad-hoc signed; with only some of them it fails, so a release is never signed halfway.
@@ -25,7 +26,7 @@ jobs:
   release:
     name: Build and publish
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -195,6 +196,87 @@ jobs:
           fi
           rm -f build/notarize.zip build/notarization.json
 
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      # The Swift tests call the Rust core, so it is built first.
+      - name: Test app
+        run: |
+          set -euo pipefail
+          swift --version
+          scripts/build-rust.sh
+          swift test
+
+      - name: Build app (Apple Silicon and Intel)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          UNIVERSAL: "1"
+          SIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+        run: |
+          set -euo pipefail
+          ./build-app.sh
+          app="build/Wii Disc Drawer.app"
+          archs="$(lipo -archs "${app}/Contents/MacOS/WiiDiscDrawer")"
+          echo "Wii Disc Drawer: ${archs}"
+          for arch in arm64 x86_64; do
+            case " ${archs} " in
+              *" ${arch} "*) ;;
+              *) echo "${app} has no ${arch} slice" >&2; exit 1 ;;
+            esac
+          done
+          built="$(plutil -extract CFBundleShortVersionString raw "${app}/Contents/Info.plist")"
+          [ "${built}" = "${VERSION}" ] || { echo "${app} is version ${built}, not ${VERSION}" >&2; exit 1; }
+          # The translations travel in SwiftPM's resource bundle; without it the app is English only.
+          compgen -G "${app}/Contents/Resources/*.bundle" > /dev/null || { echo "${app} has no resource bundle" >&2; exit 1; }
+
+      - name: Build DMG
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/make-dmg.sh
+
+      # One submission, the DMG, covers the app inside it too, so both get Apple's ticket stapled.
+      - name: Notarize app
+        if: steps.signing.outputs.notarize == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          IDENTITY: ${{ steps.signing.outputs.identity }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          app="build/Wii Disc Drawer.app"
+          image="build/Wii-Disc-Drawer-${VERSION}.dmg"
+          key=(--key "${RUNNER_TEMP}/notarization-key.p8" --key-id "${APPLE_API_KEY}" --issuer "${APPLE_API_ISSUER}")
+
+          # Every piece of code in the app is of this team and has the hardened runtime, or Apple refuses it.
+          codesign --verify --deep --strict --verbose=2 "${app}"
+          while IFS= read -r -d '' code; do
+            details="$(codesign --display --verbose=2 "${code}" 2>&1)"
+            grep -q "^TeamIdentifier=${APPLE_TEAM_ID}$" <<< "${details}" || { echo "Not signed by the team: ${code}" >&2; exit 1; }
+            grep -q "flags=.*runtime" <<< "${details}" || { echo "No hardened runtime: ${code}" >&2; exit 1; }
+          done < <(find "${app}" \( -name '*.app' -o -path '*/Contents/MacOS/*' \) -not -type l -print0)
+
+          codesign --force --timestamp --sign "${IDENTITY}" "${image}"
+          xcrun notarytool submit "${image}" "${key[@]}" --wait --output-format json > build/notarization.json
+          cat build/notarization.json
+          status="$(plutil -extract status raw build/notarization.json)"
+          if [ "${status}" != "Accepted" ]; then
+            submission="$(plutil -extract id raw build/notarization.json)"
+            xcrun notarytool log "${submission}" "${key[@]}" >&2 || true
+            echo "Apple did not accept the DMG (${status})." >&2
+            exit 1
+          fi
+          rm -f build/notarization.json
+          xcrun stapler staple "${image}"
+          xcrun stapler validate "${image}"
+          xcrun stapler staple "${app}"
+          xcrun stapler validate "${app}"
+          spctl --assess --type execute --verbose=2 "${app}"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "${image}"
+
       - name: Release notes
         env:
           TAG: ${{ github.ref_name }}
@@ -211,13 +293,19 @@ jobs:
           fi
           cat build/notes.md
 
+      # WiiDiscDrawer.zip is the app on its own, zipped after its ticket was stapled. SHA256SUMS covers every
+      # file a person or a script downloads.
       - name: Package and write SHA256SUMS
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           mkdir -p dist
           tar -C build -czf dist/drawer-macos.tar.gz drawer
+          ditto -c -k --sequesterRsrc --keepParent "build/Wii Disc Drawer.app" dist/WiiDiscDrawer.zip
+          cp "build/Wii-Disc-Drawer-${VERSION}.dmg" dist/
           cd dist
-          shasum -a 256 drawer-macos.tar.gz > SHA256SUMS
+          shasum -a 256 drawer-macos.tar.gz "Wii-Disc-Drawer-${VERSION}.dmg" WiiDiscDrawer.zip | LC_ALL=C sort -k2 > SHA256SUMS
           cat SHA256SUMS
 
       # A draft first, published only once every file is on it.
@@ -226,9 +314,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          expected=(drawer-macos.tar.gz SHA256SUMS)
+          expected=(drawer-macos.tar.gz "Wii-Disc-Drawer-${VERSION}.dmg" WiiDiscDrawer.zip SHA256SUMS)
           files=()
           for name in "${expected[@]}"; do files+=("dist/${name}"); done
           if gh release view "${TAG}" >/dev/null 2>&1; then

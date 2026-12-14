@@ -34,6 +34,41 @@ jobs:
       - name: Test
         run: cargo test --locked
 
+  app:
+    name: Mac app
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+
+      # Every text of the app has its Dutch in the String Catalog.
+      - name: Translations
+        run: |
+          set -euo pipefail
+          missing="$(python3 scripts/strings.py missing)"
+          [ "${missing}" = "[]" ] || { echo "No Dutch yet for: ${missing}" >&2; exit 1; }
+
+      - name: Test
+        run: |
+          set -euo pipefail
+          PROFILE=dev scripts/build-rust.sh
+          swift test
+
+      - name: Build app
+        run: ./build-app.sh
+
   shellcheck:
     name: shellcheck
     runs-on: ubuntu-latest
@@ -46,4 +81,4 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 
       - name: shellcheck
-        run: shellcheck install.sh scripts/*.sh
+        run: shellcheck install.sh build-app.sh scripts/*.sh

@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 
 pub mod cheats;
+pub mod config;
 pub mod convert;
 pub mod device;
 pub mod drive;
