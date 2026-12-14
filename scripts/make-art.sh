@@ -2,6 +2,7 @@
 # Turns the drawing in art/ into the files the app, the README and the website use:
 #   Resources/AppIcon.icns   app icon
 #   assets/icon-256.png      icon for the README and the website
+#   Resources/dmg-background.tiff   DMG window background, normal and Retina in one file
 #
 # Run it after changing the SVG and commit the results; builds do not need rsvg-convert.
 # Needs rsvg-convert (brew install librsvg).
@@ -22,5 +23,8 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$iconset" -o Resources/AppIcon.icns
 rsvg-convert -w 256 -h 256 art/AppIcon.svg -o assets/icon-256.png
+rsvg-convert -w 660 -h 400 art/dmg-background.svg -o "$work/background.png"
+rsvg-convert -w 1320 -h 800 art/dmg-background.svg -o "$work/background@2x.png"
+tiffutil -cathidpicheck "$work/background.png" "$work/background@2x.png" -out Resources/dmg-background.tiff 2>/dev/null
 
-echo "Wrote Resources/AppIcon.icns and assets/icon-256.png"
+echo "Wrote Resources/AppIcon.icns, assets/icon-256.png and Resources/dmg-background.tiff"

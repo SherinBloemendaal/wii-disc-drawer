@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="400" viewBox="0 0 660 400">
+  <!-- Finder places Wii Disc Drawer.app at (165, 180) and Applications at (495, 180); see scripts/dmg-settings.py. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6FCFF"/>
+      <stop offset="1" stop-color="#DDF2FB"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.6">
+      <stop offset="0" stop-color="#1FA6DB" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#1FA6DB" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6FDDFB"/>
+      <stop offset="1" stop-color="#1FA6DB"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="660" height="400" fill="url(#bg)"/>
+  <rect width="660" height="400" fill="url(#glow)"/>
+
+  <!-- Two discs in the corners, as in the app icon. -->
+  <g fill="none" stroke="#0D6A9E" opacity="0.08">
+    <circle cx="70" cy="340" r="44" stroke-width="10"/>
+    <circle cx="70" cy="340" r="10" stroke-width="6"/>
+    <circle cx="590" cy="340" r="44" stroke-width="10"/>
+    <circle cx="590" cy="340" r="10" stroke-width="6"/>
+  </g>
+
+  <path d="M262 168 C 300 120, 360 120, 398 168" fill="none" stroke="url(#arrow)" stroke-width="5"
+        stroke-linecap="round" stroke-dasharray="2 13"/>
+  <path d="M398 149 L400 171 L379 165" fill="none" stroke="#1FA6DB" stroke-width="5"
+        stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="330" y="326" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+        font-size="15" font-weight="500" fill="#2E4B5A">Drag Wii Disc Drawer to Applications to install it</text>
+</svg>
