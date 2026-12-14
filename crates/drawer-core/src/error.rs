@@ -113,6 +113,9 @@ pub enum Error {
     /// The GameTDB titles database could not be read.
     #[error("GameTDB database: {0}")]
     Database(String),
+    /// The settings file could not be read or written, or a setting is not valid.
+    #[error("settings: {0}")]
+    Config(String),
     /// The user stopped the task. Nothing was kept.
     #[error("stopped, nothing was kept")]
     Cancelled,

@@ -348,7 +348,6 @@ dependencies = [
  "libc",
  "serde",
  "serde_json",
- "toml",
 ]
 
 [[package]]
@@ -364,8 +363,20 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "toml",
  "ureq",
  "zip",
+]
+
+[[package]]
+name = "drawer-ffi"
+version = "0.1.0"
+dependencies = [
+ "drawer-core",
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

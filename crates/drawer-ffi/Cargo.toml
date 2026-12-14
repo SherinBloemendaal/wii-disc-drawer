@@ -1,0 +1,23 @@
+[package]
+name = "drawer-ffi"
+description = "C interface of Wii Disc Drawer, for the Mac app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "drawer_ffi"
+# staticlib for the Mac app, rlib for the tests.
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+drawer-core = { path = "../drawer-core" }
+serde.workspace = true
+serde_json.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
