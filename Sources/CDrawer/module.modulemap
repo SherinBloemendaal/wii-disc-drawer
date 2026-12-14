@@ -1,0 +1,9 @@
+module CDrawer [system] {
+    header "../../crates/drawer-ffi/include/drawer.h"
+    link "drawer_ffi"
+    link framework "Security"
+    link framework "CoreFoundation"
+    link "z"
+    link "iconv"
+    export *
+}

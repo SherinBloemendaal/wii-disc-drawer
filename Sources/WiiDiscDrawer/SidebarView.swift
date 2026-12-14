@@ -1,0 +1,131 @@
+import DrawerKit
+import SwiftUI
+
+struct SidebarView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        @Bindable var model = model
+        List(selection: $model.selection) {
+            Section {
+                MyWiiCard()
+                    .onTapGesture { openSettings() }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                    .selectionDisabled()
+            }
+
+            Section(L("Drives")) {
+                if model.drives.drives.isEmpty {
+                    Text(L("No drive connected"))
+                        .foregroundStyle(.secondary)
+                        .selectionDisabled()
+                }
+                ForEach(model.drives.drives) { drive in
+                    DriveRow(drive: drive, library: model.library(for: drive))
+                        .tag(SidebarItem.drive(drive.url))
+                }
+            }
+
+            Section(L("Manage")) {
+                Label(L("Homebrew"), systemImage: "shippingbox")
+                    .tag(SidebarItem.homebrew)
+                Label(L("Convert"), systemImage: "arrow.triangle.2.circlepath")
+                    .tag(SidebarItem.convert)
+            }
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom) {
+            Button(L("Choose a Folder…"), systemImage: "folder.badge.plus") { model.chooseFolder() }
+                .buttonStyle(.borderless)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The console the games are for, at the top of the sidebar. A click opens the settings.
+private struct MyWiiCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "gamecontroller.fill")
+                .font(.title3)
+                .foregroundStyle(Theme.accent)
+                .frame(width: 34, height: 34)
+                .background(Theme.accentTint, in: .rect(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L("My Wii"))
+                    .font(.headline)
+                Text(summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: Theme.cardRadius))
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(L("Opens the settings"))
+        .help(L("Change the region and loader in Settings"))
+    }
+
+    private var summary: String {
+        let region = model.console?.label ?? L("Region not set")
+        return "\(region) · \(model.preferences.loader.name)"
+    }
+}
+
+private struct DriveRow: View {
+    @Environment(AppModel.self) private var model
+    let drive: Drive
+    let library: DriveLibrary
+    @State private var isTargeted = false
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(drive.name)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        } icon: {
+            Image(systemName: drive.isChosen ? "folder" : "externaldrive")
+        }
+        .padding(.vertical, 2)
+        .task(id: drive.url) {
+            if library.scan == nil { await library.refresh() }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            model.addGames(urls, to: drive)
+            return true
+        } isTargeted: { isTargeted = $0 }
+        .listRowBackground(isTargeted ? Theme.accentTint : nil)
+        .contextMenu {
+            Button(L("Add Games…")) { model.chooseGames(for: drive) }
+            Button(L("Show in Finder")) { library.revealInFinder() }
+            Divider()
+            if drive.isChosen {
+                Button(L("Remove from List")) { model.forget(drive) }
+            } else if drive.isEjectable {
+                Button(L("Eject")) { model.eject(drive) }
+            }
+        }
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        if let format = drive.format { parts.append(format) }
+        if let scan = library.scan {
+            parts.append(scan.games.count == 1 ? L("1 game") : L("\(Format.number(scan.games.count)) games"))
+        }
+        return parts.isEmpty ? L("Folder") : parts.joined(separator: " · ")
+    }
+}
