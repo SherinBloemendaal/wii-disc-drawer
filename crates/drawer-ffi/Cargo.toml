@@ -18,6 +18,11 @@ drawer-core = { path = "../drawer-core" }
 serde.workspace = true
 serde_json.workspace = true
 libc.workspace = true
+# nod compresses with bzip2 and LZMA. Built into the static library, so the app links without the
+# system's libbz2 and liblzma: the -sys crates otherwise link those dynamically when pkg-config finds
+# them, and a static library cannot carry that link on to the Swift build.
+bzip2-sys = { version = "0.1.13", features = ["static"] }
+liblzma-sys = { version = "0.4.11", features = ["static"] }
 
 [dev-dependencies]
 tempfile.workspace = true
