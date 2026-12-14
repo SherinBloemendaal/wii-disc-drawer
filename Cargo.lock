@@ -742,6 +742,7 @@ checksum = "cf5a574dadd7941adeaa71823ecba5e28331b8313fb2e1c6a5c7e5981ea53ad6"
 [[package]]
 name = "nod"
 version = "2.0.0-alpha.10"
+source = "git+https://github.com/SherinBloemendaal/nod?rev=04ec6676f19960b24be80cc5830d061ebd77cb09#04ec6676f19960b24be80cc5830d061ebd77cb09"
 dependencies = [
  "adler2",
  "aes",

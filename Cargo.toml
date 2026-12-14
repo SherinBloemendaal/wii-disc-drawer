@@ -11,11 +11,14 @@ repository = "https://github.com/SherinBloemendaal/wii-disc-drawer"
 authors = ["Sherin Bloemendaal"]
 
 [workspace.dependencies]
-# The wiidev fork of nod keeps blocks that hold real file data when writing WBFS and CISO.
-# Upstream nod 2.0.0-alpha.12 can drop such a block when its contents happen to be all zeroes
-# or match the junk pattern, and a USB loader then reads zeroes in its place.
-# Move back to upstream once that fix is released there.
-nod = { git = "https://github.com/wiidev/nod", rev = "9a7a6b2ef0a1036ff687f8e8ce0d0238064d4aaf" }
+# Our fork of nod is the wiidev fork plus one fix:
+# - wiidev keeps blocks that hold real file data when writing WBFS and CISO. Upstream nod
+#   2.0.0-alpha.12 can drop such a block when its contents happen to be all zeroes or match
+#   the junk pattern, and a USB loader then reads zeroes in its place.
+# - our commit keeps the hash exceptions of the last sector of a WIA/RVZ group and writes them,
+#   so an RVZ made from a disc with changed hashes reads back the same.
+# Move back to upstream once both fixes are released there.
+nod = { git = "https://github.com/SherinBloemendaal/nod", rev = "04ec6676f19960b24be80cc5830d061ebd77cb09" }
 thiserror = "2"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
@@ -37,6 +40,3 @@ md-5 = "0.11"
 lto = "thin"
 codegen-units = 1
 strip = true
-
-[patch."https://github.com/wiidev/nod"]
-nod = { path = "../nod/nod" }
