@@ -32,6 +32,8 @@ public struct DrawerError: Error, Sendable, Equatable, Decodable {
         case io
         /// The game, app or file is not there.
         case notFound = "not_found"
+        /// A source folder is the drive itself, one of its game folders, or holds it.
+        case sameDrive = "same_drive"
         /// The app asked something the core does not understand. A bug of the app.
         case badRequest = "bad_request"
         /// The core itself failed. A bug.

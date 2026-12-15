@@ -437,9 +437,13 @@ fn run(cli: Cli, stop: &AtomicBool) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::Tidy { drive, apply, json } => tidy(&drive, apply, json),
-        Command::Copy { sources, drive, compare_digests, dry_run } => {
-            copy(&sources, &drive, CopyOptions { compare_digests }, dry_run, stop)
-        }
+        Command::Copy { sources, drive, compare_digests, dry_run } => copy(
+            &sources,
+            &drive,
+            CopyOptions { compare_digests, match_revision: false },
+            dry_run,
+            stop,
+        ),
         Command::Covers { drive, to, loader, kinds, dry_run } => {
             gametdb::run_covers(CoversArgs { drive, to, loader, kinds, dry_run }, stop)
         }

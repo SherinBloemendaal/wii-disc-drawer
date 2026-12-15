@@ -90,6 +90,8 @@ extension DrawerError {
             return L("The server could not be reached. Check the internet connection.")
         case .notFound:
             return L("It is no longer there.")
+        case .sameDrive:
+            return L("The source folder is the drive, one of its game folders or a folder that holds the drive. Choose another folder.")
         case .io, .badRequest, .internal, .other:
             return message
         }

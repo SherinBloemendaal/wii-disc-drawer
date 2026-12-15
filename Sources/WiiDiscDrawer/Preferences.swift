@@ -51,6 +51,7 @@ final class Preferences {
         hasMetUser = defaults.bool(forKey: Key.hasMetUser)
         chosenFolders = defaults.stringArray(forKey: Key.chosenFolders) ?? []
         wiiAddress = defaults.string(forKey: Key.wiiAddress) ?? ""
+        sourceFolder = defaults.string(forKey: Key.sourceFolder)
     }
 
     var loader: LoaderChoice { didSet { defaults.set(loader.rawValue, forKey: Key.loader) } }
@@ -70,6 +71,9 @@ final class Preferences {
     /// The Wii's address on the network, for sending homebrew.
     var wiiAddress: String { didSet { defaults.set(wiiAddress, forKey: Key.wiiAddress) } }
 
+    /// The folder on the Mac with the user's disc images, held against the drive.
+    var sourceFolder: String? { didSet { defaults.set(sourceFolder, forKey: Key.sourceFolder) } }
+
     /// Cheat codes the user switched on, per game ID.
     func pickedCheats(for id: String) -> Set<Int> {
         Set(defaults.array(forKey: Key.cheats + id) as? [Int] ?? [])
@@ -88,6 +92,7 @@ final class Preferences {
         static let hasMetUser = "hasMetUser"
         static let chosenFolders = "chosenFolders"
         static let wiiAddress = "wiiAddress"
+        static let sourceFolder = "sourceFolder"
         static let cheats = "cheats."
     }
 }
