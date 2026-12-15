@@ -42,7 +42,7 @@ struct SourceFolderView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            HelpTip(text: L("A folder on your Mac with your own disc images. The app looks three folders deep, reads ISO, WBFS, CISO, RVZ, WIA and GCZ, and holds every game against the drive by its ID, disc number and revision, in any format. Nothing in the folder is changed."))
+            HelpTip(text: L("A folder on your Mac with your own disc images. The app looks three folders deep, reads ISO, WBFS, CISO, RVZ, WIA and GCZ, and holds every game against the drive by its ID, disc number and revision, in any format. Nothing in the folder is changed."), inToolbar: true)
         }
         if source.folder != nil {
             if model.drives.drives.count > 1 {
