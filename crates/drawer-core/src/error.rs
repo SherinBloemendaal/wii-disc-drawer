@@ -96,8 +96,8 @@ pub enum Error {
         /// Disc number, starting at 1.
         disc: u8,
     },
-    /// Copying from a drive to itself.
-    #[error("{0} is both the source and the destination")]
+    /// Copying from a drive to itself, from its game folders, or from a folder that holds it.
+    #[error("{0} is the destination, one of its game folders or a folder that holds it")]
     SameDrive(PathBuf),
     /// A game cannot be renamed.
     #[error("cannot rename {id}: {reason}")]

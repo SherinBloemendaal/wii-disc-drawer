@@ -26,7 +26,7 @@ use drawer_core::{
     homebrew::{self, Catalog, HomebrewError, Mode},
     image::{self, GameInfo, Platform},
     layout::FAT32_PART_SIZE,
-    manage::{self, Entry, RemoveMode},
+    manage::{self, CopyOptions, CopyStatus, Entry, RemoveMode},
     net::{Client, HttpError},
     region::{self, Region},
     verify::{self, VerifyOptions},
@@ -55,7 +55,8 @@ pub fn internal_error(message: &str) -> String {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Failure {
     /// `cancelled`, `region_mismatch`, `already_on_drive`, `exists`, `verify_failed`,
-    /// `not_a_disc`, `network`, `io`, `not_found`, `bad_request`, `internal` or `other`.
+    /// `not_a_disc`, `network`, `io`, `not_found`, `same_drive`, `bad_request`, `internal` or
+    /// `other`.
     pub kind: String,
     /// The core's description, in English.
     pub message: String,
@@ -112,6 +113,9 @@ impl From<Error> for Failure {
             Error::Network(_) => Failure::new("network", message),
             Error::Io(_) => Failure::new("io", message),
             Error::NotOnDrive(_) => Failure::new("not_found", message),
+            Error::SameDrive(path) => {
+                Failure { path: Some(path), ..Failure::new("same_drive", message) }
+            }
             _ => Failure::new("other", message),
         }
     }
@@ -181,6 +185,7 @@ fn dispatch(method: &str, request: &str, progress: &mut Progress<'_>) -> Answer 
         "drive.rename" => drive_rename(parse(request)?),
         "drive.tidy" => drive_tidy(parse(request)?),
         "drive.export" => drive_export(parse(request)?),
+        "source.compare" => source_compare(parse(request)?, progress),
         "image.inspect" => image_inspect(parse(request)?),
         "convert" => convert_image(parse(request)?, progress),
         "verify" => verify_image(parse(request)?, progress),
@@ -327,10 +332,24 @@ struct ScanAnswer {
 fn drive_scan(r: DriveRequest) -> Answer {
     require_dir(&r.drive)?;
     let entries = manage::scan(&r.drive)?;
-    let ids: Vec<&str> = entries.iter().filter_map(|e| e.id.as_deref()).collect();
-    let db = r.places.titles(ids);
-    let language = r.places.language()?;
     let games_bytes = entries.iter().map(|e| e.size).sum();
+    let games = library_games(entries, &r.places)?;
+    let (total_bytes, free_bytes) = volume_space(&r.drive);
+    to_value(ScanAnswer {
+        games,
+        total_bytes,
+        free_bytes,
+        games_bytes,
+        homebrew_bytes: folder_size(&r.drive.join("apps")),
+        has_gametdb: r.places.cache_dir().is_ok_and(|c| gametdb::database_path(&c).is_file()),
+    })
+}
+
+/// The games with the title to show and what GameTDB knows, sorted by that title.
+fn library_games(entries: Vec<Entry>, places: &Places) -> Result<Vec<LibraryGame>, Failure> {
+    let ids: Vec<&str> = entries.iter().filter_map(|e| e.id.as_deref()).collect();
+    let db = places.titles(ids);
+    let language = places.language()?;
     let mut games: Vec<LibraryGame> = entries
         .into_iter()
         .map(|entry| {
@@ -347,14 +366,64 @@ fn drive_scan(r: DriveRequest) -> Answer {
         })
         .collect();
     games.sort_by_cached_key(|g| (g.display_title.to_lowercase(), g.entry.disc_number));
-    let (total_bytes, free_bytes) = volume_space(&r.drive);
-    to_value(ScanAnswer {
-        games,
-        total_bytes,
-        free_bytes,
-        games_bytes,
-        homebrew_bytes: folder_size(&r.drive.join("apps")),
-        has_gametdb: r.places.cache_dir().is_ok_and(|c| gametdb::database_path(&c).is_file()),
+    Ok(games)
+}
+
+// ----------------------------------------------------------------------------------------------
+// A source folder
+
+#[derive(Debug, Deserialize)]
+struct SourceRequest {
+    /// The folder on the Mac with the user's own disc images.
+    source: PathBuf,
+    drive: PathBuf,
+    #[serde(flatten)]
+    places: Places,
+}
+
+/// A game in the source folder and what adding it to the drive would do.
+#[derive(Debug, Serialize)]
+struct SourceItem {
+    game: LibraryGame,
+    /// `to_copy`, `already_there`, `other_copy_there` or `skipped`, with `existing` (the copy
+    /// on the drive) or `reason` as the core gives them.
+    #[serde(flatten)]
+    status: CopyStatus,
+}
+
+#[derive(Debug, Serialize)]
+struct SourceAnswer {
+    items: Vec<SourceItem>,
+    /// The games on the drive that are not in the source folder.
+    drive_only: Vec<LibraryGame>,
+    /// Bytes free on the drive.
+    free_bytes: Option<u64>,
+}
+
+/// Holds the source folder against the drive. A game counts as there when the drive has the
+/// same disc in the same revision, in any format: reading every disc to compare would take far
+/// too long for a whole folder. Progress counts the games found in the folder.
+fn source_compare(r: SourceRequest, progress: &mut Progress<'_>) -> Answer {
+    require_dir(&r.source)?;
+    require_dir(&r.drive)?;
+    let options = CopyOptions { match_revision: true, ..CopyOptions::default() };
+    let cmp =
+        manage::compare_source(std::slice::from_ref(&r.source), &r.drive, &options, progress)?;
+    let (entries, statuses): (Vec<Entry>, Vec<CopyStatus>) =
+        cmp.items.into_iter().map(|i| (i.source, i.status)).unzip();
+    let mut by_path: std::collections::HashMap<PathBuf, CopyStatus> =
+        entries.iter().map(|e| e.path.clone()).zip(statuses).collect();
+    let items = library_games(entries, &r.places)?
+        .into_iter()
+        .filter_map(|game| {
+            let status = by_path.remove(&game.entry.path)?;
+            Some(SourceItem { game, status })
+        })
+        .collect();
+    to_value(SourceAnswer {
+        items,
+        drive_only: library_games(cmp.drive_only, &r.places)?,
+        free_bytes: volume_space(&r.drive).1,
     })
 }
 
@@ -1189,6 +1258,45 @@ pub(crate) mod tests {
         assert_eq!(ok(&removed).as_array().unwrap().len(), 1);
         let scan = s.call("drive.scan", json!({ "drive": drive }));
         assert_eq!(ok(&scan)["games"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn a_source_folder_is_compared_with_the_drive() {
+        let s = Sandbox::new();
+        let drive = s.drive();
+        let folder = s.path("Spellen");
+        fs::create_dir_all(folder.join("Platform")).unwrap();
+        fs::write(folder.join("Platform/game.iso"), gamecube_disc()).unwrap();
+        let mut other = gamecube_disc();
+        other[0..6].copy_from_slice(b"GDXP01");
+        fs::write(s.path("other.iso"), other).unwrap();
+        let added = s.call("drive.add", json!({ "source": s.path("other.iso"), "drive": drive }));
+        ok(&added);
+
+        let v = s.call("source.compare", json!({ "source": folder, "drive": drive }));
+        let answer = ok(&v);
+        let items = answer["items"].as_array().unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["status"], "to_copy");
+        assert_eq!(items[0]["game"]["id"], GAME_ID);
+        assert_eq!(items[0]["game"]["display_title"], TITLE);
+        assert_eq!(answer["drive_only"][0]["id"], "GDXP01");
+        assert!(answer["free_bytes"].as_u64().unwrap() > 0);
+
+        let added = s.call(
+            "drive.add",
+            json!({ "source": folder.join("Platform/game.iso"), "drive": drive }),
+        );
+        ok(&added);
+        let v = s.call("source.compare", json!({ "source": folder, "drive": drive }));
+        let answer = ok(&v);
+        assert_eq!(answer["items"][0]["status"], "already_there");
+        assert!(answer["items"][0]["existing"].as_str().unwrap().contains(GAME_ID));
+
+        let same = s.call("source.compare", json!({ "source": drive, "drive": drive }));
+        assert_eq!(same["error"]["kind"], "same_drive");
+        let missing = s.call("source.compare", json!({ "source": s.path("nope"), "drive": drive }));
+        assert_eq!(missing["error"]["kind"], "not_found");
     }
 
     #[test]

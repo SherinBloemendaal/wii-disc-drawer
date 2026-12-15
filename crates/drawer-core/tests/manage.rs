@@ -24,6 +24,16 @@ fn write_disc_number(dir: &Path, name: &str, disc_number: u8) -> PathBuf {
     path
 }
 
+/// Writes the test disc with game ID `id` and disc revision `revision` as `name` in `dir`.
+fn write_disc_as(dir: &Path, name: &str, id: &str, revision: u8) -> PathBuf {
+    let mut bytes = gamecube_disc(7);
+    bytes[0..6].copy_from_slice(id.as_bytes());
+    bytes[7] = revision;
+    let path = dir.join(name);
+    fs::write(&path, bytes).unwrap();
+    path
+}
+
 fn usb(dir: &Path, name: &str) -> PathBuf {
     let usb = dir.join(name);
     fs::create_dir(&usb).unwrap();
@@ -277,7 +287,7 @@ fn copy_skips_what_is_there_and_converts_what_loaders_cannot_read() {
     let plan = manage::plan_copy(std::slice::from_ref(&folder), &third, &options, &mut keep_going)
         .unwrap();
     assert!(matches!(plan[0].status, CopyStatus::OtherCopyThere { .. }));
-    let compare = CopyOptions { compare_digests: true };
+    let compare = CopyOptions { compare_digests: true, ..CopyOptions::default() };
     let plan = manage::plan_copy(std::slice::from_ref(&folder), &third, &compare, &mut keep_going)
         .unwrap();
     assert!(matches!(plan[0].status, CopyStatus::AlreadyThere { .. }));
@@ -349,4 +359,114 @@ fn wii_games_are_copied_tidied_renamed_and_removed() {
     let found = manage::find_games(&new, &id).unwrap();
     manage::remove(&found, RemoveMode::Permanent).unwrap();
     assert!(manage::scan(&new).unwrap().is_empty());
+}
+
+#[test]
+fn a_source_folder_is_compared_with_the_drive_both_ways() {
+    let dir = tempfile::tempdir().unwrap();
+    let drive = usb(dir.path(), "drive");
+    let made = usb(dir.path(), "made");
+    for (name, id, revision) in
+        [("same.iso", GAME_ID, 0), ("only.iso", "GDXP01", 0), ("rev.iso", "GDZP01", 0)]
+    {
+        manage::add_gamecube(&write_disc_as(&made, name, id, revision), &drive, &mut keep_going)
+            .unwrap();
+    }
+
+    // The folder: the same game as an RVZ, a game the drive lacks, and another revision.
+    let folder = usb(dir.path(), "folder");
+    let nested = folder.join("Platform");
+    fs::create_dir(&nested).unwrap();
+    let iso = write_disc_as(&made, "src.iso", GAME_ID, 0);
+    convert::convert(
+        &iso,
+        &nested.join("same.rvz"),
+        &ConvertOptions::new(OutputFormat::Rvz),
+        &mut keep_going,
+    )
+    .unwrap();
+    write_disc_as(&folder, "new.iso", "GDYP01", 0);
+    write_disc_as(&folder, "rev.iso", "GDZP01", 1);
+
+    let status = |cmp: &manage::SourceComparison, id: &str| {
+        cmp.items.iter().find(|i| i.source.id.as_deref() == Some(id)).unwrap().status.clone()
+    };
+    let options = CopyOptions { match_revision: true, ..CopyOptions::default() };
+    let mut seen = Vec::new();
+    let cmp =
+        manage::compare_source(std::slice::from_ref(&folder), &drive, &options, &mut |d, t| {
+            seen.push((d, t));
+            true
+        })
+        .unwrap();
+    assert_eq!(cmp.items.len(), 3);
+    assert!(matches!(status(&cmp, GAME_ID), CopyStatus::AlreadyThere { .. }));
+    assert!(matches!(status(&cmp, "GDYP01"), CopyStatus::ToCopy));
+    assert!(matches!(status(&cmp, "GDZP01"), CopyStatus::OtherCopyThere { .. }));
+    let only: Vec<_> = cmp.drive_only.iter().filter_map(|e| e.id.as_deref()).collect();
+    assert_eq!(only, ["GDXP01"]);
+    assert_eq!(seen.last(), Some(&(3, 3)));
+
+    // Without matching by revision, another size is another copy.
+    let cmp = manage::compare_source(
+        std::slice::from_ref(&folder),
+        &drive,
+        &CopyOptions::default(),
+        &mut keep_going,
+    )
+    .unwrap();
+    assert!(matches!(status(&cmp, GAME_ID), CopyStatus::OtherCopyThere { .. }));
+
+    // Stopping it stops it.
+    assert!(matches!(
+        manage::compare_source(std::slice::from_ref(&folder), &drive, &options, &mut |_, _| false),
+        Err(Error::Cancelled)
+    ));
+}
+
+#[test]
+fn an_extracted_gamecube_game_on_the_drive_is_matched_by_its_revision() {
+    let dir = tempfile::tempdir().unwrap();
+    let drive = usb(dir.path(), "drive");
+    // An extracted game as Nintendont reads it: its header in sys/boot.bin, revision 2.
+    let sys = drive.join("games").join("Extracted [GDWP01]").join("sys");
+    fs::create_dir_all(&sys).unwrap();
+    let mut boot = vec![0u8; 0x440];
+    boot[0..6].copy_from_slice(b"GDWP01");
+    boot[7] = 2;
+    boot[0x20..0x29].copy_from_slice(b"Extracted");
+    fs::write(sys.join("boot.bin"), boot).unwrap();
+
+    let folder = usb(dir.path(), "folder");
+    let options = CopyOptions { match_revision: true, ..CopyOptions::default() };
+    let compare = || {
+        manage::compare_source(std::slice::from_ref(&folder), &drive, &options, &mut keep_going)
+            .unwrap()
+    };
+    let same = write_disc_as(&folder, "same.iso", "GDWP01", 2);
+    let cmp = compare();
+    assert!(matches!(cmp.items[0].status, CopyStatus::AlreadyThere { .. }));
+    assert!(cmp.drive_only.is_empty());
+
+    fs::remove_file(same).unwrap();
+    write_disc_as(&folder, "newer.iso", "GDWP01", 3);
+    match &compare().items[0].status {
+        CopyStatus::OtherCopyThere { reason, .. } => assert!(reason.contains("another revision")),
+        other => panic!("expected another copy, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_source_folder_on_the_drive_or_holding_it_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let drive = usb(dir.path(), "drive");
+    let games = usb(&drive, "games");
+    let compare = |source: PathBuf| {
+        manage::compare_source(&[source], &drive, &CopyOptions::default(), &mut keep_going)
+    };
+    for source in [drive.clone(), games, dir.path().to_path_buf()] {
+        assert!(matches!(compare(source), Err(Error::SameDrive(_))));
+    }
+    // Loose images in another folder on the drive are a fine source.
+    assert!(compare(usb(&drive, "ISO")).is_ok());
 }

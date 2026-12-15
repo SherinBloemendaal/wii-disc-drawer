@@ -1174,6 +1174,11 @@ pub struct CopyOptions {
     /// When the destination has the same game with another size, read both and compare their
     /// disc data. Slow, but it tells the same game in another format from a different copy.
     pub compare_digests: bool,
+    /// Decide by revision instead of by size: the same game is there when both discs have the
+    /// same revision, and another copy when the revisions differ. Quick, and right for a folder
+    /// of RVZ files next to a drive of WBFS files; it does not prove the disc data is the same.
+    /// Takes the place of [`CopyOptions::compare_digests`].
+    pub match_revision: bool,
 }
 
 /// What [`plan_copy`] decided for a game.
@@ -1220,10 +1225,57 @@ pub fn plan_copy(
     options: &CopyOptions,
     progress: &mut Progress<'_>,
 ) -> Result<Vec<CopyItem>> {
+    Ok(plan_with_drive(sources, dest, options, false, progress)?.0)
+}
+
+/// A source folder held against a drive: what [`plan_copy`] decides for each game in the source,
+/// and the games on the drive that are not in the source.
+#[derive(Debug, Clone, Serialize)]
+pub struct SourceComparison {
+    /// Every game in the source, with what [`plan_copy`] decided for it.
+    pub items: Vec<CopyItem>,
+    /// The games on the drive that no game in the source matches by ID and disc number.
+    pub drive_only: Vec<Entry>,
+}
+
+/// Holds `sources` against the drive `dest`, in both directions: the games in the sources as
+/// [`plan_copy`] plans them, and the games on the drive that are in none of the sources.
+/// `progress` counts the games of the sources and stops the comparison when it returns false;
+/// with [`CopyOptions::compare_digests`] it also reports the reading of each disc.
+pub fn compare_source(
+    sources: &[PathBuf],
+    dest: &Path,
+    options: &CopyOptions,
+    progress: &mut Progress<'_>,
+) -> Result<SourceComparison> {
+    let (items, existing) = plan_with_drive(sources, dest, options, true, progress)?;
+    let in_source: HashSet<(GameKey, u8)> = items
+        .iter()
+        .filter_map(|item| Some((game_key(&item.source)?, item.source.disc_number)))
+        .collect();
+    let drive_only = existing
+        .into_iter()
+        .filter(|e| game_key(e).is_some_and(|key| !in_source.contains(&(key, e.disc_number))))
+        .collect();
+    Ok(SourceComparison { items, drive_only })
+}
+
+fn plan_with_drive(
+    sources: &[PathBuf],
+    dest: &Path,
+    options: &CopyOptions,
+    count_games: bool,
+    progress: &mut Progress<'_>,
+) -> Result<(Vec<CopyItem>, Vec<Entry>)> {
     let dest_canonical = fs::canonicalize(dest)?;
     let mut found = Vec::new();
     for src in sources {
-        if fs::canonicalize(src)? == dest_canonical {
+        // The drive, a folder that holds it, or its game folders would read the drive's own games.
+        // Another folder on the drive (loose images in USB/ISO) is a fine source.
+        let src_canonical = fs::canonicalize(src)?;
+        let in_games =
+            ["wbfs", "games"].iter().any(|d| src_canonical.starts_with(dest_canonical.join(d)));
+        if dest_canonical.starts_with(&src_canonical) || in_games {
             return Err(Error::SameDrive(src.clone()));
         }
         found.extend(source_entries(src)?);
@@ -1231,11 +1283,18 @@ pub fn plan_copy(
     let existing = scan(dest)?;
     let mut planned: HashMap<(GameKey, u8), PathBuf> = HashMap::new();
     let mut items = Vec::new();
-    for source in found {
+    let total = found.len() as u64;
+    for (done, source) in found.into_iter().enumerate() {
+        if count_games && !progress(done as u64, total) {
+            return Err(Error::Cancelled);
+        }
         let status = copy_status(&source, &existing, &mut planned, options, progress)?;
         items.push(CopyItem { source, status });
     }
-    Ok(items)
+    if count_games && !progress(total, total) {
+        return Err(Error::Cancelled);
+    }
+    Ok((items, existing))
 }
 
 fn copy_status(
@@ -1266,6 +1325,25 @@ fn copy_status(
         .iter()
         .filter(|e| game_key(e).as_ref() == Some(&key) && e.disc_number == source.disc_number)
         .collect();
+    if options.match_revision {
+        // The source can be read (an unreadable one is skipped above), so its revision is known.
+        let wanted = entry_revision(source);
+        if let Some(e) = same.iter().find(|e| wanted.is_some() && entry_revision(e) == wanted) {
+            return Ok(CopyStatus::AlreadyThere { existing: e.path.clone() });
+        }
+        if let Some(first) = same.iter().find(|e| entry_revision(e).is_some()) {
+            return Ok(CopyStatus::OtherCopyThere {
+                existing: first.path.clone(),
+                reason: "another revision of this disc is on the drive".into(),
+            });
+        }
+        if let Some(first) = same.first() {
+            return Ok(CopyStatus::OtherCopyThere {
+                existing: first.path.clone(),
+                reason: "the copy on the drive cannot be read, so its revision is unknown".into(),
+            });
+        }
+    }
     if let Some(e) = same.iter().find(|e| e.size == source.size) {
         return Ok(CopyStatus::AlreadyThere { existing: e.path.clone() });
     }
@@ -1291,6 +1369,22 @@ fn copy_status(
     }
     planned.insert(disc_key, source.path.clone());
     Ok(CopyStatus::ToCopy)
+}
+
+/// The revision of a disc: from its header, or for a GameCube game stored extracted from byte 7
+/// of its `sys/boot.bin`. `None` when the disc cannot be read.
+fn entry_revision(e: &Entry) -> Option<u8> {
+    if let Some(info) = &e.info {
+        return Some(info.revision);
+    }
+    if e.layout != Layout::Extracted || e.error.is_some() {
+        return None;
+    }
+    let mut header = [0u8; 8];
+    File::open(e.path.join("sys").join("boot.bin"))
+        .and_then(|mut f| f.read_exact(&mut header))
+        .ok()?;
+    Some(header[7])
 }
 
 fn disc_sha1(path: &Path, progress: &mut Progress<'_>) -> Result<Option<[u8; 20]>> {
