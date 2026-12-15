@@ -188,3 +188,25 @@ struct RealImageTests {
         #expect(allowed.problem == nil)
     }
 }
+
+@Suite struct SourceFolderTests {
+    @Test func `an empty source folder has nothing to add and nothing only on the drive`() async throws {
+        let sandbox = try Sandbox()
+        let drive = try sandbox.drive()
+        let folder = sandbox.root.appending(path: "Spellen")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let comparison = try await sandbox.drawer.compareSource(folder, drive: drive)
+        #expect(comparison.items.isEmpty)
+        #expect(comparison.driveOnly.isEmpty)
+        #expect(comparison.freeBytes != nil)
+    }
+
+    @Test func `the drive itself is no source folder`() async throws {
+        let sandbox = try Sandbox()
+        let drive = try sandbox.drive()
+        let error = await #expect(throws: DrawerError.self) {
+            _ = try await sandbox.drawer.compareSource(drive, drive: drive)
+        }
+        #expect(error?.kind == .sameDrive)
+    }
+}

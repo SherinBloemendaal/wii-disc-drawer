@@ -127,6 +127,44 @@ public struct DriveScan: Codable, Sendable {
     public var hasGametdb: Bool
 }
 
+/// A game in the source folder, and what adding it to the drive would do.
+public struct SourceItem: Decodable, Sendable, Hashable, Identifiable {
+    public enum Status: String, Decodable, Sendable, Hashable {
+        /// Not on the drive yet.
+        case toCopy = "to_copy"
+        /// The drive has the same disc in the same revision, in any format.
+        case alreadyThere = "already_there"
+        /// The drive has this game, but another revision. Never overwritten.
+        case otherCopyThere = "other_copy_there"
+        /// Cannot be added from here; ``SourceItem/reason`` says why.
+        case skipped
+
+        public init(from decoder: any Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(String.self)
+            self = Status(rawValue: raw) ?? .skipped
+        }
+    }
+
+    public var game: LibraryGame
+    public var status: Status
+    /// The copy on the drive, for ``Status/alreadyThere`` and ``Status/otherCopyThere``.
+    public var existing: String?
+    /// The core's reason in English, for ``Status/otherCopyThere`` and ``Status/skipped``.
+    public var reason: String?
+
+    public var id: String { game.path }
+}
+
+/// A source folder held against a drive, both ways.
+public struct SourceComparison: Decodable, Sendable {
+    /// Every game in the source folder.
+    public var items: [SourceItem]
+    /// The games on the drive that are not in the source folder.
+    public var driveOnly: [LibraryGame]
+    /// Bytes free on the drive.
+    public var freeBytes: UInt64?
+}
+
 /// Whether a disc image can be added to a drive, before anything is written.
 public struct AddCheck: Decodable, Sendable {
     public var info: GameInfo?

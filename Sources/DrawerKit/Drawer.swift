@@ -104,6 +104,22 @@ public struct Drawer: Sendable {
         return try await Core.call("drive.export", request, as: TextAnswer.self).text
     }
 
+    // MARK: Source folder
+
+    /// Holds a folder of disc images on the Mac against a drive: what is not on the drive yet,
+    /// what is, and what is only on the drive. A game counts as there when the drive has the
+    /// same disc in the same revision, in any format. Progress counts the games in the folder.
+    public func compareSource(_ source: URL, drive: URL, progress: ProgressHandler? = nil) async throws -> SourceComparison {
+        struct Request: Encodable, Sendable {
+            var source: String
+            var drive: String
+            var settingsFile: String?
+            var cacheDir: String?
+        }
+        let request = Request(source: source.path, drive: drive.path, settingsFile: places.settingsFile, cacheDir: places.cacheDir)
+        return try await Core.call("source.compare", request, progress: progress)
+    }
+
     // MARK: Images
 
     public func inspect(_ image: URL) async throws -> InspectResult {

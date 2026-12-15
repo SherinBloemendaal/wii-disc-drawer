@@ -27,6 +27,11 @@ struct SidebarView: View {
                 }
             }
 
+            Section(L("On Your Mac")) {
+                SourceFolderRow()
+                    .tag(SidebarItem.sourceFolder)
+            }
+
             Section(L("Manage")) {
                 Label(L("Homebrew"), systemImage: "shippingbox")
                     .tag(SidebarItem.homebrew)
@@ -77,6 +82,35 @@ private struct MyWiiCard: View {
     private var summary: String {
         let region = model.console?.label ?? L("Region not set")
         return "\(region) · \(model.preferences.loader.name)"
+    }
+}
+
+/// The source folder in the sidebar, with its name and how many games are not on the drive yet.
+private struct SourceFolderRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L("Source Folder"))
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        } icon: {
+            Image(systemName: "folder")
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var detail: String {
+        let source = model.sourceFolder
+        guard let folder = source.folder else { return L("Not chosen yet") }
+        guard source.comparison != nil else { return folder.lastPathComponent }
+        let missing = source.missing.count
+        return missing == 1 ? L("\(folder.lastPathComponent) · 1 not on the drive") : L("\(folder.lastPathComponent) · \(Format.number(missing)) not on the drive")
     }
 }
 

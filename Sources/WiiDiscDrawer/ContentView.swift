@@ -40,6 +40,8 @@ struct ContentView: View {
             } else {
                 NoDriveView()
             }
+        case .sourceFolder:
+            SourceFolderView(source: model.sourceFolder)
         case .homebrew:
             HomebrewView()
         case .convert:

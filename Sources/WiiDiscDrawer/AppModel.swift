@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 /// What the sidebar can show.
 enum SidebarItem: Hashable {
     case drive(URL)
+    case sourceFolder
     case homebrew
     case convert
 }
@@ -23,9 +24,14 @@ final class AppModel {
     let drawer = Drawer()
     let preferences = Preferences()
     @ObservationIgnored private(set) lazy var drives = DriveMonitor { [preferences] in preferences.chosenFolders }
+    @ObservationIgnored private(set) lazy var sourceFolder = SourceFolder(model: self)
     @ObservationIgnored private(set) lazy var covers = CoverStore(drawer: drawer) { [preferences] in preferences.fetchCovers }
 
-    var selection: SidebarItem?
+    var selection: SidebarItem? {
+        didSet { if case let .drive(url) = selection { lastDriveURL = url } }
+    }
+    /// The drive the user looked at last, for screens that are not about one drive.
+    private(set) var lastDriveURL: URL?
     /// The console region, from the settings file shared with the command line tool.
     private(set) var console: Region?
     /// The GameTDB title language (upper case), from the same file.

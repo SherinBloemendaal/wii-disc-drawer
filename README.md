@@ -59,6 +59,7 @@ Plug in the USB drive or SD card of your Wii and the app shows its games with th
 
 - **Add by dragging.** Drop disc images on the library or on a drive in the sidebar. Each one is checked first (what it is, whether it is on the drive already, its region), then converted for the loader, written and checked again, with progress per game.
 - **Your Wii's region.** Tell the app which Wii you have and a game from another region gets a warning before it goes on the drive, and a mark in the library.
+- **Your source folder.** Pick the folder on your Mac where you keep your disc images. The app holds it against the drive and shows what is not on the drive yet, what is, another revision of a game, and what is only on the drive; pick the missing games and add them in one go. A game counts as there when the drive has the same disc in the same revision, in any format.
 - **Look after the drive.** Move games to the Trash, rename them, tidy every folder into the layout loaders read, check a game again against its hashes, and save the list of games as HTML or CSV.
 - **Convert.** Turn images into WBFS, ISO, RVZ or CISO, from a drive or from files on your Mac, with the same check after writing.
 - **Homebrew and cheats.** Install, update and remove apps from the Open Shop Channel, send a program to the Homebrew Channel over the network, and switch on cheat codes per game.

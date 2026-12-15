@@ -97,6 +97,22 @@
         }
       }
     },
+    "%@ free on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ free on %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vrij op %@"
+          }
+        }
+      }
+    },
     "%@ games": {
       "localizations": {
         "en": {
@@ -129,6 +145,22 @@
         }
       }
     },
+    "%@ games are already on the drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ games are already on the drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ spellen staan al op de schijf"
+          }
+        }
+      }
+    },
     "%@ games could not be added": {
       "localizations": {
         "en": {
@@ -141,6 +173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ spellen konden niet worden toegevoegd"
+          }
+        }
+      }
+    },
+    "%@ games picked, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ games picked, %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ spellen gekozen, %@"
           }
         }
       }
@@ -161,6 +209,22 @@
         }
       }
     },
+    "%@ of %@ games": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ games"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ van %@ spellen"
+          }
+        }
+      }
+    },
     "%@ on": {
       "localizations": {
         "en": {
@@ -173,6 +237,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ aan"
+          }
+        }
+      }
+    },
+    "%@ · %@ not on the drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ not on the drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ niet op de schijf"
+          }
+        }
+      }
+    },
+    "%@ · 1 not on the drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 1 not on the drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 1 niet op de schijf"
+          }
+        }
+      }
+    },
+    "%@, other region": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, other region"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, andere regio"
           }
         }
       }
@@ -241,6 +353,38 @@
         }
       }
     },
+    "1 game is already on the drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 game is already on the drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 spel staat al op de schijf"
+          }
+        }
+      }
+    },
+    "1 game picked, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 game picked, %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 spel gekozen, %@"
+          }
+        }
+      }
+    },
     "1 player": {
       "localizations": {
         "en": {
@@ -253,6 +397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 speler"
+          }
+        }
+      }
+    },
+    "A folder on your Mac with your own disc images. The app looks three folders deep, reads ISO, WBFS, CISO, RVZ, WIA and GCZ, and holds every game against the drive by its ID, disc number and revision, in any format. Nothing in the folder is changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A folder on your Mac with your own disc images. The app looks three folders deep, reads ISO, WBFS, CISO, RVZ, WIA and GCZ, and holds every game against the drive by its ID, disc number and revision, in any format. Nothing in the folder is changed."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een map op je Mac met je eigen discimages. De app kijkt drie mappen diep, leest ISO, WBFS, CISO, RVZ, WIA en GCZ, en vergelijkt elk spel met de schijf op ID, discnummer en revisie, in elk formaat. In de map verandert niets."
           }
         }
       }
@@ -285,6 +445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voeg toe"
+          }
+        }
+      }
+    },
+    "Add %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ toevoegen"
           }
         }
       }
@@ -433,6 +609,22 @@
         }
       }
     },
+    "Add to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toevoegen aan %@"
+          }
+        }
+      }
+    },
     "Address of the Wii": {
       "localizations": {
         "en": {
@@ -497,6 +689,22 @@
         }
       }
     },
+    "Already on the Drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already on the Drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al op de schijf"
+          }
+        }
+      }
+    },
     "Also put covers on the drive": {
       "localizations": {
         "en": {
@@ -525,6 +733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altijd"
+          }
+        }
+      }
+    },
+    "Another Copy on the Drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another Copy on the Drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere kopie op de schijf"
           }
         }
       }
@@ -605,6 +829,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuleer"
+          }
+        }
+      }
+    },
+    "Cannot Be Added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot Be Added"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan niet worden toegevoegd"
+          }
+        }
+      }
+    },
+    "Cannot be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot be read"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan niet worden gelezen"
           }
         }
       }
@@ -849,6 +1105,22 @@
         }
       }
     },
+    "Choose the folder with your games": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the folder with your games"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies de map met je spellen"
+          }
+        }
+      }
+    },
     "Choose…": {
       "localizations": {
         "en": {
@@ -877,6 +1149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compact, voor oudere loaders"
+          }
+        }
+      }
+    },
+    "Compare With": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare With"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergelijk met"
           }
         }
       }
@@ -2097,6 +2385,22 @@
         }
       }
     },
+    "No disc images in this folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No disc images in this folder"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen discimages in deze map"
+          }
+        }
+      }
+    },
     "No drive connected": {
       "localizations": {
         "en": {
@@ -2161,6 +2465,22 @@
         }
       }
     },
+    "Not added from here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not added from here"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan hier niet worden toegevoegd"
+          }
+        }
+      }
+    },
     "Not checked since it was opened": {
       "localizations": {
         "en": {
@@ -2177,6 +2497,22 @@
         }
       }
     },
+    "Not chosen yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not chosen yet"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog niet gekozen"
+          }
+        }
+      }
+    },
     "Not in the catalog": {
       "localizations": {
         "en": {
@@ -2189,6 +2525,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niet in de catalogus"
+          }
+        }
+      }
+    },
+    "Not in the folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in the folder"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet in de map"
+          }
+        }
+      }
+    },
+    "Not on Drive %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on Drive %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet op de schijf %@"
+          }
+        }
+      }
+    },
+    "Not on the Drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on the Drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet op de schijf"
           }
         }
       }
@@ -2221,6 +2605,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niet ingesteld"
+          }
+        }
+      }
+    },
+    "On Drive %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Drive %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op de schijf %@"
+          }
+        }
+      }
+    },
+    "On Your Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Your Mac"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op je Mac"
           }
         }
       }
@@ -2273,6 +2689,38 @@
         }
       }
     },
+    "Only on Drive %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on Drive %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen op de schijf %@"
+          }
+        }
+      }
+    },
+    "Only on the Drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on the Drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen op de schijf"
+          }
+        }
+      }
+    },
     "Open": {
       "localizations": {
         "en": {
@@ -2321,6 +2769,54 @@
         }
       }
     },
+    "Other Copy %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Copy %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere kopie %@"
+          }
+        }
+      }
+    },
+    "Other Folder…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Folder…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere map…"
+          }
+        }
+      }
+    },
+    "Other copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other copy"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere kopie"
+          }
+        }
+      }
+    },
     "Partition %@ (%@): %@": {
       "localizations": {
         "en": {
@@ -2333,6 +2829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Partitie %@ (%@): %@"
+          }
+        }
+      }
+    },
+    "Pick All Ready to Add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick All Ready to Add"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies alles wat klaar is"
           }
         }
       }
@@ -2525,6 +3037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leest het hele spel en controleert het met de hashes op de disc"
+          }
+        }
+      }
+    },
+    "Ready to add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to add"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klaar om toe te voegen"
           }
         }
       }
@@ -2817,6 +3345,38 @@
         }
       }
     },
+    "Scan Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan Again"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw scannen"
+          }
+        }
+      }
+    },
+    "Scanning the source folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning the source folder"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De bronmap scannen"
+          }
+        }
+      }
+    },
     "Search apps": {
       "localizations": {
         "en": {
@@ -3037,6 +3597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bron"
+          }
+        }
+      }
+    },
+    "Source Folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Folder"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bronmap"
           }
         }
       }
@@ -3345,6 +3921,38 @@
         }
       }
     },
+    "The drive has this game, but another revision of the disc, or a copy that cannot be read. Nothing is overwritten. Open the game on the drive to compare.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drive has this game, but another revision of the disc, or a copy that cannot be read. Nothing is overwritten. Open the game on the drive to compare."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De schijf heeft dit spel wel, maar een andere revisie van de disc, of een kopie die niet gelezen kan worden. Er wordt niets overschreven. Open het spel op de schijf om te vergelijken."
+          }
+        }
+      }
+    },
+    "The drive the folder is held against": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drive the folder is held against"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De schijf waarmee de map wordt vergeleken"
+          }
+        }
+      }
+    },
     "The folder becomes \"Title [%@]\", the way loaders read it. Leave it empty to use the title on the disc.": {
       "localizations": {
         "en": {
@@ -3357,6 +3965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "De map wordt \"Titel [%@]\", zoals loaders hem lezen. Laat leeg om de titel op de disc te gebruiken."
+          }
+        }
+      }
+    },
+    "The folder could not be compared": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder could not be compared"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De map kon niet worden vergeleken"
           }
         }
       }
@@ -3473,6 +4097,22 @@
         }
       }
     },
+    "The scan was stopped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scan was stopped"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De scan is gestopt"
+          }
+        }
+      }
+    },
     "The server could not be reached. Check the internet connection.": {
       "localizations": {
         "en": {
@@ -3521,6 +4161,22 @@
         }
       }
     },
+    "The source folder is the drive, one of its game folders or a folder that holds the drive. Choose another folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source folder is the drive, one of its game folders or a folder that holds the drive. Choose another folder."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De bronmap is de schijf, een van de spelmappen op de schijf of een map waar de schijf in staat. Kies een andere map."
+          }
+        }
+      }
+    },
     "The title list could not be downloaded": {
       "localizations": {
         "en": {
@@ -3549,6 +4205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Er is al een bestand met die naam."
+          }
+        }
+      }
+    },
+    "These games are on the drive but not in the source folder. Handy to see what has no copy on your Mac yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These games are on the drive but not in the source folder. Handy to see what has no copy on your Mac yet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze spellen staan op de schijf, maar niet in de bronmap. Handig om te zien wat nog geen kopie op je Mac heeft."
           }
         }
       }
@@ -3869,6 +4541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gebruik als schijf"
+          }
+        }
+      }
+    },
+    "Use as Source Folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use as Source Folder"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruik als bronmap"
           }
         }
       }
