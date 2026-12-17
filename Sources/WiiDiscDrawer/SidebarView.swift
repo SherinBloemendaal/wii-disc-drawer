@@ -27,7 +27,7 @@ struct SidebarView: View {
                 }
             }
 
-            Section(L("On Your Mac")) {
+            Section(L("On your Mac")) {
                 SourceFolderRow()
                     .tag(SidebarItem.sourceFolder)
             }

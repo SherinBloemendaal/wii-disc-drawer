@@ -2625,22 +2625,6 @@
         }
       }
     },
-    "On Your Mac": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On Your Mac"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Op je Mac"
-          }
-        }
-      }
-    },
     "On the Drive": {
       "localizations": {
         "en": {
@@ -2669,6 +2653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Op de schijf"
+          }
+        }
+      }
+    },
+    "On your Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your Mac"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op je Mac"
           }
         }
       }
