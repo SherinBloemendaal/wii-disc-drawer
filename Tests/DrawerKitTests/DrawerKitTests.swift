@@ -201,6 +201,22 @@ struct RealImageTests {
         #expect(comparison.freeBytes != nil)
     }
 
+    @Test func `an empty source folder lists no games without a drive`() async throws {
+        let sandbox = try Sandbox()
+        let folder = sandbox.root.appending(path: "Spellen")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let games = try await sandbox.drawer.listSource(folder)
+        #expect(games.isEmpty)
+    }
+
+    @Test func `a missing source folder cannot be listed`() async throws {
+        let sandbox = try Sandbox()
+        let error = await #expect(throws: DrawerError.self) {
+            _ = try await sandbox.drawer.listSource(sandbox.root.appending(path: "Weg"))
+        }
+        #expect(error?.kind == .notFound)
+    }
+
     @Test func `the drive itself is no source folder`() async throws {
         let sandbox = try Sandbox()
         let drive = try sandbox.drive()
