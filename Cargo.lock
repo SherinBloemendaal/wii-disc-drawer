@@ -339,7 +339,7 @@ dependencies = [
 
 [[package]]
 name = "drawer-cli"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "anyhow",
  "clap",
@@ -352,7 +352,7 @@ dependencies = [
 
 [[package]]
 name = "drawer-core"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "flate2",
  "libc",
@@ -370,7 +370,7 @@ dependencies = [
 
 [[package]]
 name = "drawer-ffi"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "bzip2-sys",
  "drawer-core",

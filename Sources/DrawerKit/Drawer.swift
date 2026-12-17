@@ -120,6 +120,17 @@ public struct Drawer: Sendable {
         return try await Core.call("source.compare", request, progress: progress)
     }
 
+    /// The games in a source folder, before there is a drive to hold it against.
+    public func listSource(_ source: URL) async throws -> [LibraryGame] {
+        struct Request: Encodable, Sendable {
+            var source: String
+            var settingsFile: String?
+            var cacheDir: String?
+        }
+        let request = Request(source: source.path, settingsFile: places.settingsFile, cacheDir: places.cacheDir)
+        return try await Core.call("source.list", request)
+    }
+
     // MARK: Images
 
     public func inspect(_ image: URL) async throws -> InspectResult {

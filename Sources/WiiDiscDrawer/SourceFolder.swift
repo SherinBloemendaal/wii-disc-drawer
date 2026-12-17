@@ -2,7 +2,8 @@ import AppKit
 import DrawerKit
 import Observation
 
-/// The folder on the Mac where the user keeps their disc images, held against a drive.
+/// The folder on the Mac where the user keeps their disc images, held against a drive. While no
+/// drive is connected it lists the games in the folder on their own.
 @Observable
 final class SourceFolder {
     enum Phase: Equatable {
@@ -25,6 +26,8 @@ final class SourceFolder {
 
     private(set) var phase: Phase = .idle
     private(set) var comparison: SourceComparison?
+    /// The games in the folder, read while no drive is connected.
+    private(set) var listed: [LibraryGame]?
     /// The drive the folder was held against.
     private(set) var comparedDrive: URL?
     /// The drive the user picked to compare with, when there are several.
@@ -106,8 +109,32 @@ final class SourceFolder {
         task?.cancel()
         model.preferences.sourceFolder = url.path
         comparison = nil
+        listed = nil
         picked = []
         phase = .idle
+    }
+
+    /// Reads the folder on its own, while no drive is connected. Stops a scan that is running.
+    func list() {
+        guard let folder else { return }
+        task?.cancel()
+        phase = .scanning(done: 0, total: 0)
+        let drawer = model.drawer
+        task = Task {
+            do {
+                let games = try await drawer.listSource(folder)
+                guard !Task.isCancelled else { return }
+                listed = games
+                phase = .loaded
+                for game in games { model.covers.request(game.id6) }
+            } catch let error as DrawerError {
+                guard !Task.isCancelled else { return }
+                phase = error.kind == .cancelled ? (listed == nil ? .stopped : .loaded) : .failed(error)
+            } catch {
+                guard !Task.isCancelled else { return }
+                phase = .failed(DrawerError(kind: .other, message: error.localizedDescription))
+            }
+        }
     }
 
     /// Reads the folder and holds it against the drive. Stops a comparison that is running.
@@ -143,7 +170,7 @@ final class SourceFolder {
     func stop() {
         task?.cancel()
         task = nil
-        phase = comparison == nil ? .stopped : .loaded
+        phase = comparison == nil && listed == nil ? .stopped : .loaded
     }
 
     private func finish(_ result: SourceComparison, drive: URL) {

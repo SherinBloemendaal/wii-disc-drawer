@@ -23,14 +23,20 @@ struct SourceFolderView: View {
                 .toolbar { toolbar }
         }
         .task(id: TaskKey(folder: source.folder, drive: drive?.url)) {
-            // Each time the screen opens: games may have been added or removed elsewhere.
-            guard let drive, source.folder != nil else { return }
-            source.compare(against: drive)
+            // Each time the screen opens, and as soon as a drive is connected or ejected: games may
+            // have been added or removed elsewhere.
+            refresh()
         }
         .onChange(of: model.addSession == nil) { _, closed in
             // Games were added: what is on the drive changed.
             if closed, let drive, source.folder != nil { source.compare(against: drive) }
         }
+    }
+
+    /// Holds the folder against the drive, or lists it on its own while no drive is connected.
+    private func refresh() {
+        guard source.folder != nil else { return }
+        if let drive { source.compare(against: drive) } else { source.list() }
     }
 
     private struct TaskKey: Hashable {
@@ -66,9 +72,9 @@ struct SourceFolderView: View {
             }
             ToolbarItem {
                 Button(L("Scan again"), systemImage: "arrow.clockwise") {
-                    if let drive { source.compare(against: drive) }
+                    refresh()
                 }
-                .disabled(drive == nil || source.isScanning)
+                .disabled(source.isScanning)
             }
         }
     }
@@ -84,7 +90,7 @@ struct SourceFolderView: View {
                     .buttonStyle(.glassProminent)
             }
         } else if drive == nil {
-            NoDriveView()
+            folderOnly
         } else if case let .failed(error) = source.phase, source.comparison == nil {
             ContentUnavailableView {
                 Label(L("The folder could not be compared"), systemImage: "exclamationmark.triangle")
@@ -124,6 +130,62 @@ struct SourceFolderView: View {
                 }
                 if !source.missing.isEmpty, let drive { addBar(drive) }
             }
+        }
+    }
+
+    /// The games in the folder while no drive is connected: nothing to compare yet.
+    @ViewBuilder private var folderOnly: some View {
+        if case let .failed(error) = source.phase, source.listed == nil {
+            ContentUnavailableView {
+                Label(L("The folder could not be read"), systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error.localizedMessage)
+            } actions: {
+                Button(L("Try again")) { source.list() }
+                Button(L("Other folder…")) { source.choose() }
+            }
+        } else if let games = source.listed {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if source.isScanning { scanning }
+                    NoticeBox(style: .accent, systemImage: "externaldrive.badge.plus") {
+                        Text(L("Connect the USB drive or SD card of your Wii to see which games are not on it yet."))
+                    }
+                    if games.isEmpty {
+                        ContentUnavailableView {
+                            Label(L("No disc images in this folder"), systemImage: "opticaldisc")
+                        } actions: {
+                            Button(L("Other folder…")) { source.choose() }
+                        }
+                    } else {
+                        group(L("In the folder"), count: games.count, help: nil) {
+                            ForEach(games) { game in
+                                row(game, pickable: false) { folderChip(game) }
+                            }
+                        }
+                    }
+                }
+                .padding(Theme.contentPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else if source.phase == .stopped {
+            ContentUnavailableView {
+                Label(L("The scan was stopped"), systemImage: "stop.circle")
+            } actions: {
+                Button(L("Scan again")) { source.list() }
+            }
+        } else {
+            scanning
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder private func folderChip(_ game: LibraryGame) -> some View {
+        if game.error != nil {
+            Chip(text: L("Cannot be read"), style: .failure)
+        } else if source.isOtherRegion(game), let region = game.region {
+            Chip(text: L("\(region.label), other region"), systemImage: "exclamationmark.triangle.fill", style: .attention)
         }
     }
 

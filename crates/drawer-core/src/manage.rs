@@ -1260,6 +1260,17 @@ pub fn compare_source(
     Ok(SourceComparison { items, drive_only })
 }
 
+/// The games in `sources`, read the way [`plan_copy`] and [`compare_source`] read them, without
+/// a drive to hold them against: a folder of images up to three folders deep, a single image, or
+/// a drive with `wbfs` and `games` folders.
+pub fn list_source(sources: &[PathBuf]) -> Result<Vec<Entry>> {
+    let mut out = Vec::new();
+    for src in sources {
+        out.extend(source_entries(src)?);
+    }
+    Ok(out)
+}
+
 fn plan_with_drive(
     sources: &[PathBuf],
     dest: &Path,

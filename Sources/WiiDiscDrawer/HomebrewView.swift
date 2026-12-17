@@ -45,6 +45,8 @@ struct HomebrewView: View {
                 SendToWiiView()
             }
         }
+        // The section picker stays at the top, also when the part below is an empty state.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navigationTitle(L("Homebrew"))
         .onAppear { driveURL = driveURL ?? model.selectedDrive?.url ?? model.drives.drives.first?.url }
     }
@@ -55,6 +57,7 @@ struct HomebrewView: View {
 
     private var needsDrive: some View {
         ContentUnavailableView(L("No drive connected"), systemImage: "externaldrive", description: Text(L("Plug in the drive or SD card of your Wii to see its apps.")))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

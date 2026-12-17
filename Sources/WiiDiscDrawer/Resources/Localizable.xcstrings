@@ -1169,6 +1169,22 @@
         }
       }
     },
+    "Connect the USB drive or SD card of your Wii to see which games are not on it yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect the USB drive or SD card of your Wii to see which games are not on it yet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sluit de USB-schijf of SD-kaart van je Wii aan om te zien welke spellen er nog niet op staan."
+          }
+        }
+      }
+    },
     "Continue": {
       "localizations": {
         "en": {
@@ -1997,6 +2013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "In orde"
+          }
+        }
+      }
+    },
+    "In the folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the folder"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In de map"
           }
         }
       }
@@ -3965,6 +3997,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "De map kon niet worden vergeleken"
+          }
+        }
+      }
+    },
+    "The folder could not be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder could not be read"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De map kon niet worden gelezen"
           }
         }
       }
