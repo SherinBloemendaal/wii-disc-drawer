@@ -152,12 +152,12 @@ struct LibraryView: View {
         ToolbarItem(placement: .primaryAction) {
             Menu(L("More"), systemImage: "ellipsis.circle") {
                 Button(L("Reload"), systemImage: "arrow.clockwise") { Task { await library.refresh() } }
-                Button(L("Tidy Up…"), systemImage: "wand.and.stars") { showsTidy = true }
+                Button(L("Tidy up…"), systemImage: "wand.and.stars") { showsTidy = true }
                 if model.preferences.loader.coreLoader != nil {
-                    Button(L("Put Covers on Drive"), systemImage: "photo.on.rectangle") { putCoversOnDrive() }
+                    Button(L("Put covers on drive"), systemImage: "photo.on.rectangle") { putCoversOnDrive() }
                         .disabled(coverTask != nil)
                 }
-                Button(L("Save List of Games…"), systemImage: "square.and.arrow.down") { Task { await library.exportList() } }
+                Button(L("Save list of games…"), systemImage: "square.and.arrow.down") { Task { await library.exportList() } }
                 Divider()
                 Button(L("Show in Finder"), systemImage: "folder") { library.revealInFinder() }
             }

@@ -156,11 +156,11 @@ private struct DriveRow: View {
         } isTargeted: { isTargeted = $0 }
         .listRowBackground(isTargeted ? Theme.accentTint : nil)
         .contextMenu {
-            Button(L("Add Games…")) { model.chooseGames(for: drive) }
+            Button(L("Add games…")) { model.chooseGames(for: drive) }
             Button(L("Show in Finder")) { library.revealInFinder() }
             Divider()
             if drive.isChosen {
-                Button(L("Remove from List")) { model.forget(drive) }
+                Button(L("Remove from list")) { model.forget(drive) }
             } else if drive.isEjectable {
                 Button(L("Eject")) { model.eject(drive) }
             }

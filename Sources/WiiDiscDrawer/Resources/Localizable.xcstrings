@@ -529,22 +529,6 @@
         }
       }
     },
-    "Add Games…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Games…"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spellen toevoegen…"
-          }
-        }
-      }
-    },
     "Add anyway": {
       "localizations": {
         "en": {
@@ -1057,12 +1041,12 @@
         }
       }
     },
-    "Choose a Folder as Drive…": {
+    "Choose a folder as drive…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a Folder as Drive…"
+            "value": "Choose a folder as drive…"
           }
         },
         "nl": {
@@ -2913,12 +2897,12 @@
         }
       }
     },
-    "Put Covers on Drive": {
+    "Put covers on drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Put Covers on Drive"
+            "value": "Put covers on drive"
           }
         },
         "nl": {
@@ -3137,12 +3121,12 @@
         }
       }
     },
-    "Reload Drive": {
+    "Reload drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reload Drive"
+            "value": "Reload drive"
           }
         },
         "nl": {
@@ -3185,12 +3169,12 @@
         }
       }
     },
-    "Remove from List": {
+    "Remove from list": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove from List"
+            "value": "Remove from list"
           }
         },
         "nl": {
@@ -3249,22 +3233,6 @@
         }
       }
     },
-    "Save List of Games…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save List of Games…"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bewaar lijst met spellen…"
-          }
-        }
-      }
-    },
     "Save in": {
       "localizations": {
         "en": {
@@ -3277,6 +3245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bewaar in"
+          }
+        }
+      }
+    },
+    "Save list of games…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save list of games…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaar lijst met spellen…"
           }
         }
       }
@@ -4337,22 +4321,6 @@
         }
       }
     },
-    "Tidy Up…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tidy Up…"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ruim op…"
-          }
-        }
-      }
-    },
     "Tidy up": {
       "localizations": {
         "en": {
@@ -4381,6 +4349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ruim %@ op"
+          }
+        }
+      }
+    },
+    "Tidy up…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidy up…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruim op…"
           }
         }
       }

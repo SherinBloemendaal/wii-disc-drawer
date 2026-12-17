@@ -27,17 +27,17 @@ struct DrawerCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button(L("Add Games…")) {
+            Button(L("Add games…")) {
                 if let drive = model.selectedDrive { model.chooseGames(for: drive) }
             }
             .keyboardShortcut("o")
             .disabled(model.selectedDrive == nil)
 
-            Button(L("Choose a Folder as Drive…")) { model.chooseFolder() }
+            Button(L("Choose a folder as drive…")) { model.chooseFolder() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
         }
         CommandGroup(after: .toolbar) {
-            Button(L("Reload Drive")) {
+            Button(L("Reload drive")) {
                 if let drive = model.selectedDrive {
                     Task { await model.library(for: drive).refresh() }
                 }
