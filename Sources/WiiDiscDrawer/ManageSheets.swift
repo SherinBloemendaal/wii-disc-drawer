@@ -114,7 +114,7 @@ struct TidySheet: View {
                 } else {
                     Button(L("Cancel"), role: .cancel) { dismiss() }
                         .keyboardShortcut(.cancelAction)
-                    Button(L("Tidy Up")) { apply() }
+                    Button(L("Tidy up")) { apply() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(result == nil || isWorking)
                 }

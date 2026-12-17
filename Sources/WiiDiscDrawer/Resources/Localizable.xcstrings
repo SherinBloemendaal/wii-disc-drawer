@@ -465,12 +465,12 @@
         }
       }
     },
-    "Add %@ Games": {
+    "Add %@ games": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add %@ Games"
+            "value": "Add %@ games"
           }
         },
         "nl": {
@@ -497,12 +497,12 @@
         }
       }
     },
-    "Add 1 Game": {
+    "Add 1 game": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add 1 Game"
+            "value": "Add 1 game"
           }
         },
         "nl": {
@@ -525,22 +525,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voeg 1 spel toe aan %@"
-          }
-        }
-      }
-    },
-    "Add Games": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Games"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spellen toevoegen"
           }
         }
       }
@@ -589,6 +573,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voeg discimages toe aan deze schijf"
+          }
+        }
+      }
+    },
+    "Add games": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add games"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spellen toevoegen"
+          }
+        }
+      }
+    },
+    "Add games…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add games…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spellen toevoegen…"
           }
         }
       }
@@ -913,22 +929,6 @@
         }
       }
     },
-    "Check Again": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check Again"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opnieuw controleren"
-          }
-        }
-      }
-    },
     "Check after writing": {
       "localizations": {
         "en": {
@@ -941,6 +941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Controleer na het schrijven"
+          }
+        }
+      }
+    },
+    "Check again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw controleren"
           }
         }
       }
@@ -1009,22 +1025,6 @@
         }
       }
     },
-    "Choose Files…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose Files…"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kies bestanden…"
-          }
-        }
-      }
-    },
     "Choose Wii or GameCube disc images to add to %@.": {
       "localizations": {
         "en": {
@@ -1085,6 +1085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kies een map…"
+          }
+        }
+      }
+    },
+    "Choose files…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose files…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies bestanden…"
           }
         }
       }
@@ -1201,12 +1217,12 @@
         }
       }
     },
-    "Convert %@ Files": {
+    "Convert %@ files": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Convert %@ Files"
+            "value": "Convert %@ files"
           }
         },
         "nl": {
@@ -1217,12 +1233,12 @@
         }
       }
     },
-    "Convert 1 File": {
+    "Convert 1 file": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Convert 1 File"
+            "value": "Convert 1 file"
           }
         },
         "nl": {
@@ -1393,12 +1409,12 @@
         }
       }
     },
-    "Download Again": {
+    "Download again": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download Again"
+            "value": "Download again"
           }
         },
         "nl": {
@@ -1409,12 +1425,12 @@
         }
       }
     },
-    "Download Cheat Codes": {
+    "Download cheat codes": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download Cheat Codes"
+            "value": "Download cheat codes"
           }
         },
         "nl": {
@@ -1713,12 +1729,12 @@
         }
       }
     },
-    "From a Drive": {
+    "From a drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "From a Drive"
+            "value": "From a drive"
           }
         },
         "nl": {
@@ -2785,22 +2801,6 @@
         }
       }
     },
-    "Other Folder…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other Folder…"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andere map…"
-          }
-        }
-      }
-    },
     "Other copy": {
       "localizations": {
         "en": {
@@ -2813,6 +2813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Andere kopie"
+          }
+        }
+      }
+    },
+    "Other folder…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other folder…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere map…"
           }
         }
       }
@@ -2833,12 +2849,12 @@
         }
       }
     },
-    "Pick All Ready to Add": {
+    "Pick all ready to add": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick All Ready to Add"
+            "value": "Pick all ready to add"
           }
         },
         "nl": {
@@ -3281,12 +3297,12 @@
         }
       }
     },
-    "Save on Drive": {
+    "Save on drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save on Drive"
+            "value": "Save on drive"
           }
         },
         "nl": {
@@ -3345,12 +3361,12 @@
         }
       }
     },
-    "Scan Again": {
+    "Scan again": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scan Again"
+            "value": "Scan again"
           }
         },
         "nl": {
@@ -3457,12 +3473,12 @@
         }
       }
     },
-    "Set Up Later": {
+    "Set up later": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set Up Later"
+            "value": "Set up later"
           }
         },
         "nl": {
@@ -4337,22 +4353,6 @@
         }
       }
     },
-    "Tidy Up": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tidy Up"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ruim op"
-          }
-        }
-      }
-    },
     "Tidy Up %@": {
       "localizations": {
         "en": {
@@ -4381,6 +4381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ruim op…"
+          }
+        }
+      }
+    },
+    "Tidy up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidy up"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruim op"
           }
         }
       }
@@ -4417,12 +4433,12 @@
         }
       }
     },
-    "Try Again": {
+    "Try again": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try Again"
+            "value": "Try again"
           }
         },
         "nl": {
@@ -4529,12 +4545,12 @@
         }
       }
     },
-    "Use as Drive": {
+    "Use as drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use as Drive"
+            "value": "Use as drive"
           }
         },
         "nl": {
@@ -4545,12 +4561,12 @@
         }
       }
     },
-    "Use as Source Folder": {
+    "Use as source folder": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use as Source Folder"
+            "value": "Use as source folder"
           }
         },
         "nl": {

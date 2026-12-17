@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.appearsActive) private var appearsActive
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -41,10 +42,22 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
-            Button(L("Choose a folder…"), systemImage: "folder.badge.plus") { model.chooseFolder() }
-                .buttonStyle(.borderless)
-                .padding(12)
+            // Looks like the rows above it: primary text and an icon in the sidebar's tint, both
+            // dimmed like the rows while the window is in the background.
+            Button { model.chooseFolder() } label: {
+                Label {
+                    Text(L("Choose a folder…"))
+                        .foregroundStyle(appearsActive ? .primary : .secondary)
+                } icon: {
+                    Image(systemName: "folder.badge.plus")
+                        .foregroundStyle(appearsActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
     }
 }

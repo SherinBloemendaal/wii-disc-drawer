@@ -81,7 +81,7 @@ final class AppModel {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = L("Use as Drive")
+        panel.prompt = L("Use as drive")
         panel.message = L("Choose the drive or folder with your Wii games.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         if !drives.drives.contains(where: { $0.url.path == url.path }) {

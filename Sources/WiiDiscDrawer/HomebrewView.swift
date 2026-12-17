@@ -198,7 +198,7 @@ private struct ShopView: View {
                 } description: {
                     Text(error.localizedMessage)
                 } actions: {
-                    Button(L("Try Again")) { Task { await load(refresh: true) } }
+                    Button(L("Try again")) { Task { await load(refresh: true) } }
                 }
             } else {
                 ProgressView(L("Getting the catalog…")).frame(maxWidth: .infinity, maxHeight: .infinity)

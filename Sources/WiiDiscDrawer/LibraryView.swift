@@ -72,7 +72,7 @@ struct LibraryView: View {
             } description: {
                 Text(error.localizedMessage)
             } actions: {
-                Button(L("Try Again")) { Task { await library.refresh() } }
+                Button(L("Try again")) { Task { await library.refresh() } }
             }
         } else if library.scan == nil {
             ProgressView(L("Reading the drive…"))
@@ -83,7 +83,7 @@ struct LibraryView: View {
             } description: {
                 Text(L("Drag Wii or GameCube disc images here. They are checked, converted for your loader and checked again after writing."))
             } actions: {
-                Button(L("Add Games…")) { model.chooseGames(for: library.drive) }
+                Button(L("Add games…")) { model.chooseGames(for: library.drive) }
                     .buttonStyle(.glassProminent)
             }
         } else {
@@ -146,7 +146,7 @@ struct LibraryView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Button(L("Add Games"), systemImage: "plus") { model.chooseGames(for: library.drive) }
+            Button(L("Add games"), systemImage: "plus") { model.chooseGames(for: library.drive) }
                 .help(L("Add disc images to this drive"))
         }
         ToolbarItem(placement: .primaryAction) {

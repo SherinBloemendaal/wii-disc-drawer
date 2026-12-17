@@ -53,7 +53,7 @@ struct ConvertView: View {
                         Button(L("Stop")) { work?.cancel() }
                             .controlSize(.large)
                     } else {
-                        Button(readyItems.count == 1 ? L("Convert 1 File") : L("Convert \(Format.number(readyItems.count)) Files")) { start() }
+                        Button(readyItems.count == 1 ? L("Convert 1 file") : L("Convert \(Format.number(readyItems.count)) files")) { start() }
                             .buttonStyle(.glassProminent)
                             .controlSize(.large)
                             .disabled(readyItems.isEmpty)
@@ -90,9 +90,9 @@ struct ConvertView: View {
             HStack {
                 Text(L("Source")).font(.title3.weight(.semibold))
                 Spacer()
-                Button(L("Choose Files…"), systemImage: "doc.badge.plus") { chooseFiles(at: nil) }
+                Button(L("Choose files…"), systemImage: "doc.badge.plus") { chooseFiles(at: nil) }
                 if !model.drives.drives.isEmpty {
-                    Menu(L("From a Drive"), systemImage: "externaldrive") {
+                    Menu(L("From a drive"), systemImage: "externaldrive") {
                         ForEach(model.drives.drives) { drive in
                             Button(drive.name) { chooseFiles(at: drive.url) }
                         }

@@ -99,7 +99,7 @@ final class SourceFolder {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = L("Use as Source Folder")
+        panel.prompt = L("Use as source folder")
         panel.directoryURL = folder
         // The same folder again: keep the list, or the scan that is making it.
         guard panel.runModal() == .OK, let url = panel.url, url.path != folder?.path else { return }

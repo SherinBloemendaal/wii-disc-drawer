@@ -62,10 +62,10 @@ struct SourceFolderView: View {
                 .help(source.folder?.path ?? "")
             }
             ToolbarItem {
-                Button(L("Other Folder…"), systemImage: "folder.badge.gearshape") { source.choose() }
+                Button(L("Other folder…"), systemImage: "folder.badge.gearshape") { source.choose() }
             }
             ToolbarItem {
-                Button(L("Scan Again"), systemImage: "arrow.clockwise") {
+                Button(L("Scan again"), systemImage: "arrow.clockwise") {
                     if let drive { source.compare(against: drive) }
                 }
                 .disabled(drive == nil || source.isScanning)
@@ -91,14 +91,14 @@ struct SourceFolderView: View {
             } description: {
                 Text(error.localizedMessage)
             } actions: {
-                Button(L("Try Again")) { if let drive { source.compare(against: drive) } }
-                Button(L("Other Folder…")) { source.choose() }
+                Button(L("Try again")) { if let drive { source.compare(against: drive) } }
+                Button(L("Other folder…")) { source.choose() }
             }
         } else if source.comparison == nil, source.phase == .stopped {
             ContentUnavailableView {
                 Label(L("The scan was stopped"), systemImage: "stop.circle")
             } actions: {
-                Button(L("Scan Again")) { if let drive { source.compare(against: drive) } }
+                Button(L("Scan again")) { if let drive { source.compare(against: drive) } }
             }
         } else if source.comparison == nil {
             scanning
@@ -113,7 +113,7 @@ struct SourceFolderView: View {
                             NoticeBox(style: .failure) {
                                 Text(L("The folder could not be compared")).fontWeight(.semibold)
                                 Text(error.localizedMessage).foregroundStyle(.secondary)
-                                Button(L("Try Again")) { if let drive { source.compare(against: drive) } }
+                                Button(L("Try again")) { if let drive { source.compare(against: drive) } }
                             }
                         }
                         filterBar
@@ -169,7 +169,7 @@ struct SourceFolderView: View {
             ContentUnavailableView {
                 Label(L("No disc images in this folder"), systemImage: "opticaldisc")
             } actions: {
-                Button(L("Other Folder…")) { source.choose() }
+                Button(L("Other folder…")) { source.choose() }
             }
         }
         if source.shows(.missing), !source.missing.isEmpty {
@@ -303,7 +303,7 @@ struct SourceFolderView: View {
                 }
             }
             Spacer()
-            Button(L("Pick All Ready to Add")) { source.pickAllReady() }
+            Button(L("Pick all ready to add")) { source.pickAllReady() }
                 .disabled(source.ready.allSatisfy { source.picked.contains($0.id) })
             Button(L("Add to \(drive.name)"), systemImage: "plus") { source.addPicked(to: drive) }
                 .buttonStyle(.glassProminent)
