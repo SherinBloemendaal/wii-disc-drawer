@@ -121,7 +121,7 @@ struct LibraryView: View {
                 Text(L("Wii \(Format.number(library.count(.wii)))")).tag(DriveLibrary.Filter.wii)
                 Text(L("GameCube \(Format.number(library.count(.gamecube)))")).tag(DriveLibrary.Filter.gamecube)
                 if library.count(.attention) > 0 {
-                    Text(L("Needs a Look \(Format.number(library.count(.attention)))")).tag(DriveLibrary.Filter.attention)
+                    Text(L("Needs a look \(Format.number(library.count(.attention)))")).tag(DriveLibrary.Filter.attention)
                 }
             }
             .pickerStyle(.segmented)

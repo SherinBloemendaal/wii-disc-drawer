@@ -6,7 +6,7 @@ struct SettingsView: View {
         TabView {
             Tab(L("My Wii"), systemImage: "gamecontroller") { WiiSettings() }
             Tab(L("Games"), systemImage: "opticaldisc") { GameSettings() }
-            Tab(L("Covers and Titles"), systemImage: "photo.on.rectangle") { CoverSettings() }
+            Tab(L("Covers and titles"), systemImage: "photo.on.rectangle") { CoverSettings() }
         }
         .frame(width: 520)
     }

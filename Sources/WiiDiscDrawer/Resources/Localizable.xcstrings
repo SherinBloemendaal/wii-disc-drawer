@@ -705,12 +705,12 @@
         }
       }
     },
-    "Already on the Drive": {
+    "Already on the drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already on the Drive"
+            "value": "Already on the drive"
           }
         },
         "nl": {
@@ -753,12 +753,12 @@
         }
       }
     },
-    "Another Copy on the Drive": {
+    "Another copy on the drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another Copy on the Drive"
+            "value": "Another copy on the drive"
           }
         },
         "nl": {
@@ -849,12 +849,12 @@
         }
       }
     },
-    "Cannot Be Added": {
+    "Cannot be added": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cannot Be Added"
+            "value": "Cannot be added"
           }
         },
         "nl": {
@@ -1169,12 +1169,12 @@
         }
       }
     },
-    "Compare With": {
+    "Compare with": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compare With"
+            "value": "Compare with"
           }
         },
         "nl": {
@@ -1297,12 +1297,12 @@
         }
       }
     },
-    "Covers and Titles": {
+    "Covers and titles": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Covers and Titles"
+            "value": "Covers and titles"
           }
         },
         "nl": {
@@ -2337,12 +2337,12 @@
         }
       }
     },
-    "Needs a Look %@": {
+    "Needs a look %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needs a Look %@"
+            "value": "Needs a look %@"
           }
         },
         "nl": {
@@ -2561,12 +2561,12 @@
         }
       }
     },
-    "Not on Drive %@": {
+    "Not on drive %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not on Drive %@"
+            "value": "Not on drive %@"
           }
         },
         "nl": {
@@ -2577,12 +2577,12 @@
         }
       }
     },
-    "Not on the Drive": {
+    "Not on the drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not on the Drive"
+            "value": "Not on the drive"
           }
         },
         "nl": {
@@ -2625,34 +2625,18 @@
         }
       }
     },
-    "On Drive %@": {
+    "On drive %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On Drive %@"
+            "value": "On drive %@"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Op de schijf %@"
-          }
-        }
-      }
-    },
-    "On the Drive": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On the Drive"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Op de schijf"
           }
         }
       }
@@ -2705,12 +2689,12 @@
         }
       }
     },
-    "Only on Drive %@": {
+    "Only on drive %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only on Drive %@"
+            "value": "Only on drive %@"
           }
         },
         "nl": {
@@ -2721,12 +2705,12 @@
         }
       }
     },
-    "Only on the Drive": {
+    "Only on the drive": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only on the Drive"
+            "value": "Only on the drive"
           }
         },
         "nl": {
@@ -2785,22 +2769,6 @@
         }
       }
     },
-    "Other Copy %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other Copy %@"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andere kopie %@"
-          }
-        }
-      }
-    },
     "Other copy": {
       "localizations": {
         "en": {
@@ -2813,6 +2781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Andere kopie"
+          }
+        }
+      }
+    },
+    "Other copy %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other copy %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere kopie %@"
           }
         }
       }
@@ -4353,22 +4337,6 @@
         }
       }
     },
-    "Tidy Up %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tidy Up %@"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ruim %@ op"
-          }
-        }
-      }
-    },
     "Tidy Up…": {
       "localizations": {
         "en": {
@@ -4397,6 +4365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ruim op"
+          }
+        }
+      }
+    },
+    "Tidy up %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidy up %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruim %@ op"
           }
         }
       }

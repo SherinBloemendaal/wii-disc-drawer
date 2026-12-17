@@ -16,7 +16,7 @@ struct HomebrewView: View {
         VStack(spacing: 0) {
             HStack {
                 Picker(L("Show"), selection: $section) {
-                    Text(L("On the Drive")).tag(Section.drive)
+                    Text(L("On the drive")).tag(Section.drive)
                     Text("Open Shop Channel").tag(Section.shop)
                     Text(L("Send to Wii")).tag(Section.send)
                 }
