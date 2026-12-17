@@ -60,7 +60,7 @@ struct TidySheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 6) {
-                Text(L("Tidy Up \(library.drive.name)"))
+                Text(L("Tidy up \(library.drive.name)"))
                     .font(.title2.weight(.semibold))
                 HelpTip(text: L("Puts every game in a folder of its own named \"Title [ID]\", the way USB Loader GX and WiiFlow read them. Nothing is deleted; only names and places change."))
             }
@@ -114,7 +114,7 @@ struct TidySheet: View {
                 } else {
                     Button(L("Cancel"), role: .cancel) { dismiss() }
                         .keyboardShortcut(.cancelAction)
-                    Button(L("Tidy Up")) { apply() }
+                    Button(L("Tidy up")) { apply() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(result == nil || isWorking)
                 }

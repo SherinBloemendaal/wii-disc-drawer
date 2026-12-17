@@ -29,10 +29,10 @@ struct CheatsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack {
-                    Button(L("Save on Drive")) { save() }
+                    Button(L("Save on drive")) { save() }
                         .buttonStyle(.glassProminent)
                         .disabled(picked.isEmpty)
-                    Button(L("Download Again")) { Task { await load(refresh: true) } }
+                    Button(L("Download again")) { Task { await load(refresh: true) } }
                     if savedAt != nil {
                         Label(L("Saved"), systemImage: "checkmark.circle.fill")
                             .foregroundStyle(Theme.positive)
@@ -47,7 +47,7 @@ struct CheatsView: View {
                 } description: {
                     Text(error.kind == .notFound ? L("The cheat code database has none for \(gameID).") : error.localizedMessage)
                 } actions: {
-                    Button(L("Try Again")) { Task { await load(refresh: false) } }
+                    Button(L("Try again")) { Task { await load(refresh: false) } }
                 }
             } else {
                 ContentUnavailableView {
@@ -55,7 +55,7 @@ struct CheatsView: View {
                 } description: {
                     Text(L("Download the codes for this game. They are kept on the drive in txtcodes/\(gameID).txt."))
                 } actions: {
-                    Button(L("Download Cheat Codes")) { Task { await load(refresh: false) } }
+                    Button(L("Download cheat codes")) { Task { await load(refresh: false) } }
                         .buttonStyle(.glassProminent)
                 }
             }

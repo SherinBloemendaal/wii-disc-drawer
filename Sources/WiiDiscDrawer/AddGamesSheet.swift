@@ -78,7 +78,7 @@ struct AddGamesSheet: View {
                 Spacer()
                 Button(L("Cancel"), role: .cancel) { close() }
                     .keyboardShortcut(.cancelAction)
-                Button(session.toAdd.count == 1 ? L("Add 1 Game") : L("Add \(Format.number(session.toAdd.count)) Games")) { session.start() }
+                Button(session.toAdd.count == 1 ? L("Add 1 game") : L("Add \(Format.number(session.toAdd.count)) games")) { session.start() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.glassProminent)
                     .disabled(session.toAdd.isEmpty || session.isChecking)

@@ -19,7 +19,7 @@ struct SourceFolderView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(L("Source Folder"))
+                .navigationTitle(L("Source folder"))
                 .toolbar { toolbar }
         }
         .task(id: TaskKey(folder: source.folder, drive: drive?.url)) {
@@ -47,7 +47,7 @@ struct SourceFolderView: View {
         if source.folder != nil {
             if model.drives.drives.count > 1 {
                 ToolbarItem {
-                    Picker(L("Compare With"), selection: Binding(get: { drive?.url }, set: { source.chosenDrive = $0 })) {
+                    Picker(L("Compare with"), selection: Binding(get: { drive?.url }, set: { source.chosenDrive = $0 })) {
                         ForEach(model.drives.drives) { drive in
                             Text(drive.name).tag(Optional(drive.url))
                         }
@@ -62,10 +62,10 @@ struct SourceFolderView: View {
                 .help(source.folder?.path ?? "")
             }
             ToolbarItem {
-                Button(L("Other Folder…"), systemImage: "folder.badge.gearshape") { source.choose() }
+                Button(L("Other folder…"), systemImage: "folder.badge.gearshape") { source.choose() }
             }
             ToolbarItem {
-                Button(L("Scan Again"), systemImage: "arrow.clockwise") {
+                Button(L("Scan again"), systemImage: "arrow.clockwise") {
                     if let drive { source.compare(against: drive) }
                 }
                 .disabled(drive == nil || source.isScanning)
@@ -80,7 +80,7 @@ struct SourceFolderView: View {
             ContentUnavailableView {
                 Label(L("Choose the folder with your games"), systemImage: "folder")
             } actions: {
-                Button(L("Choose a Folder…")) { source.choose() }
+                Button(L("Choose a folder…")) { source.choose() }
                     .buttonStyle(.glassProminent)
             }
         } else if drive == nil {
@@ -91,14 +91,14 @@ struct SourceFolderView: View {
             } description: {
                 Text(error.localizedMessage)
             } actions: {
-                Button(L("Try Again")) { if let drive { source.compare(against: drive) } }
-                Button(L("Other Folder…")) { source.choose() }
+                Button(L("Try again")) { if let drive { source.compare(against: drive) } }
+                Button(L("Other folder…")) { source.choose() }
             }
         } else if source.comparison == nil, source.phase == .stopped {
             ContentUnavailableView {
                 Label(L("The scan was stopped"), systemImage: "stop.circle")
             } actions: {
-                Button(L("Scan Again")) { if let drive { source.compare(against: drive) } }
+                Button(L("Scan again")) { if let drive { source.compare(against: drive) } }
             }
         } else if source.comparison == nil {
             scanning
@@ -113,7 +113,7 @@ struct SourceFolderView: View {
                             NoticeBox(style: .failure) {
                                 Text(L("The folder could not be compared")).fontWeight(.semibold)
                                 Text(error.localizedMessage).foregroundStyle(.secondary)
-                                Button(L("Try Again")) { if let drive { source.compare(against: drive) } }
+                                Button(L("Try again")) { if let drive { source.compare(against: drive) } }
                             }
                         }
                         filterBar
@@ -152,12 +152,12 @@ struct SourceFolderView: View {
     private var filterBar: some View {
         Picker(L("Show"), selection: $source.filter) {
             Text(L("All \(Format.number(source.count(.all)))")).tag(SourceFolder.Filter.all)
-            Text(L("Not on Drive \(Format.number(source.count(.missing)))")).tag(SourceFolder.Filter.missing)
+            Text(L("Not on drive \(Format.number(source.count(.missing)))")).tag(SourceFolder.Filter.missing)
             if source.count(.otherCopy) > 0 {
-                Text(L("Other Copy \(Format.number(source.count(.otherCopy)))")).tag(SourceFolder.Filter.otherCopy)
+                Text(L("Other copy \(Format.number(source.count(.otherCopy)))")).tag(SourceFolder.Filter.otherCopy)
             }
-            Text(L("Only on Drive \(Format.number(source.count(.driveOnly)))")).tag(SourceFolder.Filter.driveOnly)
-            Text(L("On Drive \(Format.number(source.count(.onDrive)))")).tag(SourceFolder.Filter.onDrive)
+            Text(L("Only on drive \(Format.number(source.count(.driveOnly)))")).tag(SourceFolder.Filter.driveOnly)
+            Text(L("On drive \(Format.number(source.count(.onDrive)))")).tag(SourceFolder.Filter.onDrive)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -169,18 +169,18 @@ struct SourceFolderView: View {
             ContentUnavailableView {
                 Label(L("No disc images in this folder"), systemImage: "opticaldisc")
             } actions: {
-                Button(L("Other Folder…")) { source.choose() }
+                Button(L("Other folder…")) { source.choose() }
             }
         }
         if source.shows(.missing), !source.missing.isEmpty {
-            group(L("Not on the Drive"), count: source.missing.count, help: nil) {
+            group(L("Not on the drive"), count: source.missing.count, help: nil) {
                 ForEach(source.missing) { item in
                     row(item.game, pickable: true) { missingChip(item) }
                 }
             }
         }
         if source.shows(.otherCopy), !source.otherCopies.isEmpty {
-            group(L("Another Copy on the Drive"), count: source.otherCopies.count,
+            group(L("Another copy on the drive"), count: source.otherCopies.count,
                   help: L("The drive has this game, but another revision of the disc, or a copy that cannot be read. Nothing is overwritten. Open the game on the drive to compare.")) {
                 ForEach(source.otherCopies) { item in
                     row(item.game, pickable: false) { Chip(text: L("Other copy"), systemImage: "exclamationmark.triangle.fill", style: .attention) }
@@ -189,7 +189,7 @@ struct SourceFolderView: View {
             }
         }
         if source.shows(.driveOnly), !source.driveOnly.isEmpty {
-            group(L("Only on the Drive"), count: source.driveOnly.count,
+            group(L("Only on the drive"), count: source.driveOnly.count,
                   help: L("These games are on the drive but not in the source folder. Handy to see what has no copy on your Mac yet.")) {
                 ForEach(source.driveOnly) { game in
                     row(game, pickable: false) { Chip(text: L("Not in the folder"), style: .accent) }
@@ -198,7 +198,7 @@ struct SourceFolderView: View {
         }
         if source.shows(.onDrive), !source.onDrive.isEmpty {
             if source.filter == .onDrive || showsOnDrive {
-                group(L("Already on the Drive"), count: source.onDrive.count, help: nil) {
+                group(L("Already on the drive"), count: source.onDrive.count, help: nil) {
                     ForEach(source.onDrive) { item in
                         row(item.game, pickable: false) { Chip(text: L("On the drive"), systemImage: "checkmark", style: .positive) }
                     }
@@ -215,7 +215,7 @@ struct SourceFolderView: View {
             }
         }
         if source.filter == .all, !source.skipped.isEmpty {
-            group(L("Cannot Be Added"), count: source.skipped.count, help: nil) {
+            group(L("Cannot be added"), count: source.skipped.count, help: nil) {
                 ForEach(source.skipped) { item in
                     row(item.game, pickable: false) { Chip(text: item.game.error != nil ? L("Cannot be read") : L("Not added from here"), style: .failure) }
                         .help(item.reason ?? "")
@@ -303,7 +303,7 @@ struct SourceFolderView: View {
                 }
             }
             Spacer()
-            Button(L("Pick All Ready to Add")) { source.pickAllReady() }
+            Button(L("Pick all ready to add")) { source.pickAllReady() }
                 .disabled(source.ready.allSatisfy { source.picked.contains($0.id) })
             Button(L("Add to \(drive.name)"), systemImage: "plus") { source.addPicked(to: drive) }
                 .buttonStyle(.glassProminent)

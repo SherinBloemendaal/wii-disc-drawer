@@ -72,7 +72,7 @@ struct LibraryView: View {
             } description: {
                 Text(error.localizedMessage)
             } actions: {
-                Button(L("Try Again")) { Task { await library.refresh() } }
+                Button(L("Try again")) { Task { await library.refresh() } }
             }
         } else if library.scan == nil {
             ProgressView(L("Reading the drive…"))
@@ -83,7 +83,7 @@ struct LibraryView: View {
             } description: {
                 Text(L("Drag Wii or GameCube disc images here. They are checked, converted for your loader and checked again after writing."))
             } actions: {
-                Button(L("Add Games…")) { model.chooseGames(for: library.drive) }
+                Button(L("Add games…")) { model.chooseGames(for: library.drive) }
                     .buttonStyle(.glassProminent)
             }
         } else {
@@ -121,7 +121,7 @@ struct LibraryView: View {
                 Text(L("Wii \(Format.number(library.count(.wii)))")).tag(DriveLibrary.Filter.wii)
                 Text(L("GameCube \(Format.number(library.count(.gamecube)))")).tag(DriveLibrary.Filter.gamecube)
                 if library.count(.attention) > 0 {
-                    Text(L("Needs a Look \(Format.number(library.count(.attention)))")).tag(DriveLibrary.Filter.attention)
+                    Text(L("Needs a look \(Format.number(library.count(.attention)))")).tag(DriveLibrary.Filter.attention)
                 }
             }
             .pickerStyle(.segmented)
@@ -146,18 +146,18 @@ struct LibraryView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Button(L("Add Games"), systemImage: "plus") { model.chooseGames(for: library.drive) }
+            Button(L("Add games"), systemImage: "plus") { model.chooseGames(for: library.drive) }
                 .help(L("Add disc images to this drive"))
         }
         ToolbarItem(placement: .primaryAction) {
             Menu(L("More"), systemImage: "ellipsis.circle") {
                 Button(L("Reload"), systemImage: "arrow.clockwise") { Task { await library.refresh() } }
-                Button(L("Tidy Up…"), systemImage: "wand.and.stars") { showsTidy = true }
+                Button(L("Tidy up…"), systemImage: "wand.and.stars") { showsTidy = true }
                 if model.preferences.loader.coreLoader != nil {
-                    Button(L("Put Covers on Drive"), systemImage: "photo.on.rectangle") { putCoversOnDrive() }
+                    Button(L("Put covers on drive"), systemImage: "photo.on.rectangle") { putCoversOnDrive() }
                         .disabled(coverTask != nil)
                 }
-                Button(L("Save List of Games…"), systemImage: "square.and.arrow.down") { Task { await library.exportList() } }
+                Button(L("Save list of games…"), systemImage: "square.and.arrow.down") { Task { await library.exportList() } }
                 Divider()
                 Button(L("Show in Finder"), systemImage: "folder") { library.revealInFinder() }
             }

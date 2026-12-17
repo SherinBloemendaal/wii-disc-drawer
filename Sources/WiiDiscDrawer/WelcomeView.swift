@@ -45,7 +45,7 @@ struct WelcomeView: View {
             }
             .fixedSize()
             HStack {
-                Button(L("Set Up Later")) {
+                Button(L("Set up later")) {
                     model.preferences.hasMetUser = true
                     dismiss()
                 }

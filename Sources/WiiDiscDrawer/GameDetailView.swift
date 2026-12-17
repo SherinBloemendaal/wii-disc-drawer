@@ -115,7 +115,7 @@ struct GameDetailView: View {
                         .frame(width: 120)
                     Button(L("Stop")) { verifyTask?.cancel() }
                 } else {
-                    Button(L("Check Again"), systemImage: "checkmark.shield") { verify() }
+                    Button(L("Check again"), systemImage: "checkmark.shield") { verify() }
                         .help(L("Reads the whole game and checks it against the hashes on the disc"))
                 }
             }

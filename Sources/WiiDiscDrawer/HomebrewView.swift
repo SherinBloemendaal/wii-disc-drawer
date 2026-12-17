@@ -16,7 +16,7 @@ struct HomebrewView: View {
         VStack(spacing: 0) {
             HStack {
                 Picker(L("Show"), selection: $section) {
-                    Text(L("On the Drive")).tag(Section.drive)
+                    Text(L("On the drive")).tag(Section.drive)
                     Text("Open Shop Channel").tag(Section.shop)
                     Text(L("Send to Wii")).tag(Section.send)
                 }
@@ -198,7 +198,7 @@ private struct ShopView: View {
                 } description: {
                     Text(error.localizedMessage)
                 } actions: {
-                    Button(L("Try Again")) { Task { await load(refresh: true) } }
+                    Button(L("Try again")) { Task { await load(refresh: true) } }
                 }
             } else {
                 ProgressView(L("Getting the catalog…")).frame(maxWidth: .infinity, maxHeight: .infinity)

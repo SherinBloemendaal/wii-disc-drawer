@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.appearsActive) private var appearsActive
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -27,7 +28,7 @@ struct SidebarView: View {
                 }
             }
 
-            Section(L("On Your Mac")) {
+            Section(L("On your Mac")) {
                 SourceFolderRow()
                     .tag(SidebarItem.sourceFolder)
             }
@@ -41,10 +42,22 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
-            Button(L("Choose a Folder…"), systemImage: "folder.badge.plus") { model.chooseFolder() }
-                .buttonStyle(.borderless)
-                .padding(12)
+            // Looks like the rows above it: primary text and an icon in the sidebar's tint, both
+            // dimmed like the rows while the window is in the background.
+            Button { model.chooseFolder() } label: {
+                Label {
+                    Text(L("Choose a folder…"))
+                        .foregroundStyle(appearsActive ? .primary : .secondary)
+                } icon: {
+                    Image(systemName: "folder.badge.plus")
+                        .foregroundStyle(appearsActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
     }
 }
@@ -92,7 +105,7 @@ private struct SourceFolderRow: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 1) {
-                Text(L("Source Folder"))
+                Text(L("Source folder"))
                     .lineLimit(1)
                 Text(detail)
                     .font(.caption)
@@ -143,11 +156,11 @@ private struct DriveRow: View {
         } isTargeted: { isTargeted = $0 }
         .listRowBackground(isTargeted ? Theme.accentTint : nil)
         .contextMenu {
-            Button(L("Add Games…")) { model.chooseGames(for: drive) }
+            Button(L("Add games…")) { model.chooseGames(for: drive) }
             Button(L("Show in Finder")) { library.revealInFinder() }
             Divider()
             if drive.isChosen {
-                Button(L("Remove from List")) { model.forget(drive) }
+                Button(L("Remove from list")) { model.forget(drive) }
             } else if drive.isEjectable {
                 Button(L("Eject")) { model.eject(drive) }
             }
