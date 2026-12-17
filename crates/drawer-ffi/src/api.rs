@@ -186,6 +186,7 @@ fn dispatch(method: &str, request: &str, progress: &mut Progress<'_>) -> Answer 
         "drive.tidy" => drive_tidy(parse(request)?),
         "drive.export" => drive_export(parse(request)?),
         "source.compare" => source_compare(parse(request)?, progress),
+        "source.list" => source_list(parse(request)?),
         "image.inspect" => image_inspect(parse(request)?),
         "convert" => convert_image(parse(request)?, progress),
         "verify" => verify_image(parse(request)?, progress),
@@ -425,6 +426,23 @@ fn source_compare(r: SourceRequest, progress: &mut Progress<'_>) -> Answer {
         drive_only: library_games(cmp.drive_only, &r.places)?,
         free_bytes: volume_space(&r.drive).1,
     })
+}
+
+/// A source folder on its own, while no drive is connected.
+#[derive(Debug, Deserialize)]
+struct SourceListRequest {
+    /// The folder on the Mac with the user's own disc images.
+    source: PathBuf,
+    #[serde(flatten)]
+    places: Places,
+}
+
+/// The games in the source folder, with their titles, before there is a drive to hold them
+/// against.
+fn source_list(r: SourceListRequest) -> Answer {
+    require_dir(&r.source)?;
+    let entries = manage::list_source(std::slice::from_ref(&r.source))?;
+    to_value(library_games(entries, &r.places)?)
 }
 
 fn require_dir(path: &Path) -> Result<(), Failure> {
@@ -1292,6 +1310,12 @@ pub(crate) mod tests {
         let answer = ok(&v);
         assert_eq!(answer["items"][0]["status"], "already_there");
         assert!(answer["items"][0]["existing"].as_str().unwrap().contains(GAME_ID));
+
+        let listed = s.call("source.list", json!({ "source": folder }));
+        let games = ok(&listed).as_array().unwrap().clone();
+        assert_eq!(games.len(), 1);
+        assert_eq!(games[0]["id"], GAME_ID);
+        assert_eq!(games[0]["display_title"], TITLE);
 
         let same = s.call("source.compare", json!({ "source": drive, "drive": drive }));
         assert_eq!(same["error"]["kind"], "same_drive");

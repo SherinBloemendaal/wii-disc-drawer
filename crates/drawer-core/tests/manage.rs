@@ -470,3 +470,19 @@ fn a_source_folder_on_the_drive_or_holding_it_is_refused() {
     // Loose images in another folder on the drive are a fine source.
     assert!(compare(usb(&drive, "ISO")).is_ok());
 }
+
+#[test]
+fn a_source_folder_is_listed_without_a_drive() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = usb(dir.path(), "folder");
+    let nested = folder.join("Platform");
+    fs::create_dir(&nested).unwrap();
+    write_disc_as(&folder, "one.iso", GAME_ID, 0);
+    write_disc_as(&nested, "two.iso", "GDYP01", 0);
+    fs::write(folder.join("notes.txt"), "not a disc").unwrap();
+
+    let games = manage::list_source(&[folder]).unwrap();
+    let mut ids: Vec<&str> = games.iter().filter_map(|g| g.id.as_deref()).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, [GAME_ID, "GDYP01"]);
+}
