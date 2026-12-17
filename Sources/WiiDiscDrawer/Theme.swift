@@ -25,9 +25,9 @@ extension NSColor {
 /// The colors and sizes of the design. Surfaces that macOS draws itself (the sidebar, the
 /// toolbar, sheets) keep the system's glass; these are for what lies on them.
 enum Theme {
-    /// The cyan of the Wii's disc slot light: buttons, selection, the games part of the bar.
-    static let accent = Color.dynamic(light: 0x0A7EA8, dark: 0x5FD0F5)
-    static let accentTint = Color.dynamic(light: 0xDDF2FA, dark: 0x0F3442)
+    /// The accent colour the user picked in System Settings: selection, drop targets, the games part of the bar.
+    static let accent = Color.accentColor
+    static let accentTint = Color.accentColor.opacity(0.16)
     /// A game of another region, a warning.
     static let attention = Color.dynamic(light: 0x8A5A00, dark: 0xFFC857)
     static let attentionTint = Color.dynamic(light: 0xFFF1CF, dark: 0x33270B)

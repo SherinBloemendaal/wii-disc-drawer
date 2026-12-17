@@ -19,7 +19,7 @@ struct SourceFolderView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(L("Source Folder"))
+                .navigationTitle(L("Source folder"))
                 .toolbar { toolbar }
         }
         .task(id: TaskKey(folder: source.folder, drive: drive?.url)) {
@@ -80,7 +80,7 @@ struct SourceFolderView: View {
             ContentUnavailableView {
                 Label(L("Choose the folder with your games"), systemImage: "folder")
             } actions: {
-                Button(L("Choose a Folder…")) { source.choose() }
+                Button(L("Choose a folder…")) { source.choose() }
                     .buttonStyle(.glassProminent)
             }
         } else if drive == nil {

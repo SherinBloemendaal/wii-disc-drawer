@@ -62,9 +62,9 @@ struct NoDriveView: View {
         } description: {
             Text(L("Your games show up here as soon as the USB drive or SD card of your Wii is connected."))
         } actions: {
-            Button(L("Choose a Folder…")) { model.chooseFolder() }
+            Button(L("Choose a folder…")) { model.chooseFolder() }
                 .buttonStyle(.glassProminent)
-            Button(L("Convert Without a Drive")) { model.selection = .convert }
+            Button(L("Convert without a drive")) { model.selection = .convert }
         }
     }
 }

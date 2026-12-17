@@ -1073,12 +1073,12 @@
         }
       }
     },
-    "Choose a Folder…": {
+    "Choose a folder…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a Folder…"
+            "value": "Choose a folder…"
           }
         },
         "nl": {
@@ -1233,22 +1233,6 @@
         }
       }
     },
-    "Convert Without a Drive": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Convert Without a Drive"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omzetten zonder schijf"
-          }
-        }
-      }
-    },
     "Convert to": {
       "localizations": {
         "en": {
@@ -1261,6 +1245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Omzetten naar"
+          }
+        }
+      }
+    },
+    "Convert without a drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert without a drive"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omzetten zonder schijf"
           }
         }
       }
@@ -3601,12 +3601,12 @@
         }
       }
     },
-    "Source Folder": {
+    "Source folder": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source Folder"
+            "value": "Source folder"
           }
         },
         "nl": {

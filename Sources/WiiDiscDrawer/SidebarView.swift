@@ -41,7 +41,7 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
-            Button(L("Choose a Folder…"), systemImage: "folder.badge.plus") { model.chooseFolder() }
+            Button(L("Choose a folder…"), systemImage: "folder.badge.plus") { model.chooseFolder() }
                 .buttonStyle(.borderless)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,7 +92,7 @@ private struct SourceFolderRow: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 1) {
-                Text(L("Source Folder"))
+                Text(L("Source folder"))
                     .lineLimit(1)
                 Text(detail)
                     .font(.caption)
